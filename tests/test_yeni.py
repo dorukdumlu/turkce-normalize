@@ -218,7 +218,7 @@ class Iyilestirmeler(unittest.TestCase):
         # Kaynakta 3,05 "üç virgül beş" okunuyordu, yani 3,5.
         self.assertEqual(ondalik_oku(3, "05"), "üç virgül sıfır beş")
         self.assertEqual(normalize("3,05 metre"), "üç virgül sıfır beş metre")
-        self.assertEqual(ondalik_oku(3, "50"), "üç virgül beş")
+        self.assertEqual(ondalik_oku(3, "50"), "üç virgül elli")      # 0.1.11'e dek "üç virgül beş"
 
     def test_milyonluk_olcek_unlu_uyumu(self):
         self.assertEqual(normalize("1:1.000.000 ölçek"), "bir milyonda bir ölçek")

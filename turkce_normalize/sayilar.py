@@ -146,12 +146,13 @@ def sira_oku(n: Sayi) -> str:
 
 
 def ondalik_oku(tam: Sayi, kesir: str) -> str:
-    """3,14 -> "üç virgül on dört"; 3,05 -> "üç virgül sıfır beş".
+    """3,14 -> "üç virgül on dört"; 3,05 -> "üç virgül sıfır beş"; 3,50 -> "üç virgül elli".
 
-    Sondaki sıfırlar atılır (3,50 -> "üç virgül beş"). Baştaki sıfırlar tek tek
-    "sıfır" diye okunur; atılsalardı 3,05 ile 3,5 aynı duyulurdu.
+    Kesir yazıldığı gibi okunur. Baştaki sıfırlar tek tek "sıfır" diye okunur; atılsalardı 3,05 ile 3,5 aynı
+    duyulurdu. Sondaki sıfırlar 0.1.11'e dek atılıyordu: "999,90 liralık" "virgül dokuz" okunuyor, dinleyen ve
+    tanıyıcı 999,9 duyuyordu (COSMOS ölçümü, 21.11.2026).
     """
-    temiz = re.sub(r"0+$", "", kesir) or "0"
+    temiz = kesir if kesir.strip("0") else "0"
     bas_sifir = len(temiz) - len(temiz.lstrip("0"))
     if bas_sifir and temiz.strip("0"):
         kesir_okunusu = " ".join(["sıfır"] * bas_sifir + [sayi_oku(temiz[bas_sifir:])])

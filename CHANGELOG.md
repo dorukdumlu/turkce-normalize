@@ -1,5 +1,21 @@
 # Değişiklikler
 
+## 0.1.11 — ondalık, noktalı saat aralığı, kod, T.C., SMS
+
+COSMOS Speech Benchmark yöntemiyle (Whisper large-v3 hakem) yapılan ölçümde çıkan okuma hataları:
+
+- Ondalık kısım yazıldığı gibi okunur: `999,90 liralık` → "dokuz yüz doksan dokuz virgül doksan liralık" (önceden
+  sondaki sıfır atılıp "virgül dokuz", dinleyen 999,9 duyuyordu), `3,50` → "üç virgül elli" (önceden "üç virgül beş").
+- Eki olmayan noktalı saat aralığı saat okunur: `13.30 ile 17.00` → "on üç otuz ile on yedi" (önceden "on üç virgül üç
+  ile on yedi virgül sıfır"), `09.00-12.30`, `13.30 ve 14.00`. Saatler iki haneli olmalı: `1.25 ile 1.50` ondalık kalır.
+- Kod ve şifre rakam rakam okunur: `Doğrulama kodunuz 668866` → "altı altı sekiz sekiz altı altı" (önceden "altı yüz
+  altmış sekiz bin…", tanıyıcı "660-8866" yazıyordu); aynı sayı metinde yinelenirse o da. `kod`, `şifre`, `parola`,
+  `PIN`, `OTP` sözcüklerinden sonra 4–8 rakam; posta kodu sayı gibi okunmayı sürdürür.
+- Cümle bölücü noktalı baş harflerde bölmez: `T.C. kimlik…`, `A.Ş.`, `M.Ö. 300` (önceden "T." ayrı cümle olup "te"
+  okunuyor, "C. kimlik…" ayrı başlıyordu).
+- `T.C.` → "tece" (önceden "te ce"; ayrık okunuşu tanıyıcı "100." yazıyordu), `SMS` → "esemes" (önceden harf harf
+  "semese", ardından gelen sözcükle "SMS'e" duyuluyordu), `PIN` → "pin" (önceden "peıne").
+
 ## 0.1.10 — milattan önce / sonra
 
 - `M.Ö.` → "milattan önce", `M.S.` → "milattan sonra" (önceden yazıldığı gibi kalıyordu), `MÖ` → "milattan önce"

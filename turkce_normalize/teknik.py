@@ -27,6 +27,8 @@ TEKNIK_KISALTMALAR = {
     "GIS": "cis", "SQL": "es kü el", "HTTP": "ha te te pe", "HTTPS": "ha te te pe es", "GPS": "ce pe es",
     "UI": "yu ay", "UX": "yu eks", "PR": "pi ar", "MIT": "em ay ti", "CC": "si si", "BY": "bay",
     "SA": "es ey", "MOS": "mos", "GGUF": "ce ce yu ef", "ONNX": "oniks", "CUDA": "kuda", "JSON": "ceyson", "WER": "ve e re",
+    "SMS": "esemes",       # harf harf "semese": ardından gelen ünlüyle "SMS'e" duyuluyordu (21.11.2026)
+    "PIN": "pin",          # harf harf "peıne" okunuyordu
 }
 
 #: İngilizce teknik terimler → Türk kulağına doğru gelen yazım (CBS_TERIMLERI ile aynı kural: anahtar küçük harf,

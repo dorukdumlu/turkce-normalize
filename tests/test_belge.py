@@ -162,5 +162,44 @@ class Teknik(unittest.TestCase):
         self.assertEqual(normalize("XX. yüzyıl"), "yirminci yüzyıl")
 
 
+class Cosmos(unittest.TestCase):
+    """COSMOS Speech Benchmark yöntemiyle (Whisper large-v3 hakem) 21.11.2026 ölçümünde çıkan okuma hataları."""
+
+    def test_ondalik_yazildigi_gibi(self):
+        self.assertEqual(normalize("3 adet 999,90 liralık"), "üç adet dokuz yüz doksan dokuz virgül doksan liralık")
+        self.assertEqual(normalize("1.499,50 liralık"), "bin dört yüz doksan dokuz virgül elli liralık")
+        self.assertEqual(normalize("17,0 derece"), "on yedi virgül sıfır derece")
+
+    def test_noktali_saat_araligi(self):
+        self.assertEqual(normalize("bugün 13.30 ile 17.00 arasında"), "bugün on üç otuz ile on yedi arasında")
+        self.assertEqual(normalize("Mesai 09.00-12.30 arası"), "Mesai dokuz ile on iki otuz arası")
+        self.assertEqual(normalize("Saat 13.30 ve 14.00 seansları"), "Saat on üç otuz ve on dört seansları")
+        self.assertEqual(normalize("oran 1.25 ile 1.50 arasında"), "oran bir virgül yirmi beş ile bir virgül elli arasında")
+
+    def test_noktali_kisaltma_cumleyi_bolmez(self):
+        from turkce_normalize import cumleleri_ayir
+        self.assertEqual(cumleleri_ayir("T.C. kimlik numaranız görünüyor. Sonra biter.", 0),
+                         ["T.C. kimlik numaranız görünüyor.", "Sonra biter."])
+        self.assertEqual(cumleleri_ayir("Şirket A.Ş. olarak kuruldu.", 0), ["Şirket A.Ş. olarak kuruldu."])
+        self.assertEqual(cumleleri_ayir("M.Ö. 300 yılında kuruldu. Sonra biter.", 0),
+                         ["M.Ö. 300 yılında kuruldu.", "Sonra biter."])
+        self.assertEqual(cumleleri_ayir("Bitti. Yeni cümle.", 0), ["Bitti.", "Yeni cümle."])
+        self.assertEqual(cumleleri_ayir("Ankara.Yarın gel.", 0), ["Ankara.", "Yarın gel."])   # boşluğu unutulmuş
+
+    def test_kod_rakam_rakam(self):
+        self.assertEqual(normalize("Doğrulama kodunuz 668866, bir kez daha söylüyorum, 668866."),
+                         "Doğrulama kodunuz altı altı sekiz sekiz altı altı, bir kez daha söylüyorum, "
+                         "altı altı sekiz sekiz altı altı.")
+        self.assertEqual(normalize("Şifreniz: 4821"), "Şifreniz: dört sekiz iki bir")
+        self.assertEqual(normalize("PIN 0912 girin"), "pin sıfır dokuz bir iki girin")
+        self.assertEqual(normalize("Posta kodu 34000."), "Posta kodu otuz dört bin.")
+        self.assertEqual(normalize("Kodlama 2024 yılında başladı"), "Kodlama iki bin yirmi dört yılında başladı")
+        self.assertEqual(normalize("Kod 1.250 TL"), "Kod bin iki yüz elli lira")
+
+    def test_tc_ve_sms(self):
+        self.assertEqual(normalize("T.C. kimlik numaranız"), "tece kimlik numaranız")
+        self.assertEqual(normalize("250 SMS ve SMS'e"), "iki yüz elli esemes ve esemese")
+
+
 if __name__ == "__main__":
     unittest.main()

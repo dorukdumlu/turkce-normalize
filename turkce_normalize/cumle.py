@@ -28,6 +28,9 @@ _SONLANDIRICI = re.compile(r"[.!?…]+[\s\"'»)]*")
 _KISALTMA_SONU = re.compile(r"([^\W_]+)\.\s*$")
 _SAYI_SONU = re.compile(r"\d\.\s*$")
 _YALNIZ_NUMARA = re.compile(r"^\s*\d{1,3}\.[\s\"'“”‘’«»]*$")
+# Noktalı baş harf zinciri: "T.C.", "A.Ş.", "M.Ö." (ardından büyük harf ya da rakam gelse de cümle bitmez)
+_TEK_HARF = re.compile(r"(?<![^\W_])[^\W\d_]\.$")
+_BAS_HARFLER = re.compile(r"(?<![^\W_])(?:[^\W\d_]\.){2,}\s*$")
 
 _PENCERE = 64
 
@@ -74,6 +77,10 @@ class CumleAyirici:
                 or (sonraki.isalpha() and sonraki == turkce_kucuk(sonraki) and eslesme.group(0)[0] == ".")
                 # yalnız sıra numarası: '2. "Bilmiyorum…"' bölünüp tek başına "iki." okunuyordu (04.11)
                 or _YALNIZ_NUMARA.match(aday) is not None
+                # noktadan hemen sonra harf: sözcük içi nokta ("T.C.", "A.Ş."): "T." tek başına "te" okunuyordu,
+                # "C. kimlik…" ayrı cümle (21.11.2026)
+                or (sonraki.isalpha() and eslesme.group(0) == "." and _TEK_HARF.search(kuyruk) is not None)
+                or _BAS_HARFLER.search(kuyruk) is not None                                 # "M.Ö. 300"
             )
 
             if bekle:

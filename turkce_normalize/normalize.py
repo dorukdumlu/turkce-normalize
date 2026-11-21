@@ -58,7 +58,8 @@ KISALTMALAR = {
     "vb.": "ve benzeri", "vs.": "vesaire", "vd.": "ve diğerleri", "bkz.": "bakınız",
     "örn.": "örneğin", "TL": "lira", "USD": "dolar", "EUR": "avro", "GBP": "sterlin",
     "₺": "lira", "$": "dolar", "€": "avro", "£": "sterlin",  # sayısız simge: "1,5 milyon $"
-    "T.C.": "te ce", "TCKN": "te ce kimlik numarası", "IBAN": "i ban",
+    # "te ce" ayrık okununca tanıyıcı "100." yazıyordu; bitişik "tece" "TC" (21.11.2026)
+    "T.C.": "tece", "TCKN": "tece kimlik numarası", "IBAN": "i ban",
     "M.Ö.": "milattan önce", "M.S.": "milattan sonra", "MÖ": "milattan önce",   # "MS" tek başına başka şey de olur
 }
 
@@ -293,12 +294,30 @@ _SAAT_NOKTALI = re.compile(r"(?<=\b[Ss]aat )([01]?\d|2[0-3])\.([0-5]\d)\b")
 # saat; yoksa ondalık okunuyordu ("altı virgül kırk beşte", 17.11.2026). Saat iki haneli: "3.14'e" ondalık kalır.
 _SAAT_NOKTALI_EKLI = re.compile(r"(?<![\d.,])([01]\d|2[0-3])\.([0-5]\d)(?=['’](?:[dt][ae]|y?[ae]))")
 _SAAT_SIFIRLI = re.compile(r"(?<![\d.,])(0\d)\.([0-5]\d)(?!\d|[.,]\d)")
+# Noktalı saat aralığı: "13.30 ile 17.00", "09.00-12.30", "13.30 ve 14.00". Eki olmayan saat ondalık okunuyordu
+# ("on üç virgül üç ile on yedi virgül sıfır", 21.11.2026). Saatler iki haneli: "1.25 ile 1.50" ondalık kalır.
+_SAAT_NOKTALI_ARALIK = re.compile(
+    r"(?<![\d.,])([01]\d|2[0-3])\.([0-5]\d)(\s?[-–]\s?|\s+(?:ile|ila|ve)\s+)([01]\d|2[0-3])\.([0-5]\d)(?!\d|[.,]\d)")
 # Sürüm numarası: noktalı ve en az üç grup; grupların hepsi üç rakamlı değilse binlik değildir ("1.2.3").
 _SURUM = re.compile(r"(?<![\d.,])\d+(?:\.\d+){2,}(?![\d.])", _A)
 # İngilizce usulü ondalık nokta: ardında tam 3 rakam yoksa binlik ayırıcı değildir ("3.5", "2.75").
 #  Cümle sonu noktası ondalığı bozmaz ("ODbL 1.0." eskiden binlik sanılıp "on" okunuyordu, 0.1.4).
 _NOKTALI_ONDALIK = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2}|\d{4,})(?!\d|\.\d)", _A)
 _SAAT = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", _A)
+
+
+# Kod ve şifre rakam rakam: "Doğrulama kodunuz 668866" büyük sayı ("altı yüz altmış sekiz bin…") okununca tanıyıcı
+# "660-8866" yazıyordu (21.11.2026). Aynı sayı metinde yinelenirse ("bir kez daha: 668866") o da rakam rakam.
+_KOD = re.compile(r"\b(?:kod(?:u|um|un|unuz|umuz)?|şifre(?:m|n|si|niz|miz)?|parola(?:m|n|sı|nız|mız)?|pin(?:im|in|iniz)?"
+                  r"|otp)\s*:?\s+(\d{4,8})\b(?![.,]\d|['’])", re.IGNORECASE)
+
+
+def _kodlari_oku(metin: str) -> str:
+    # posta kodu sayı gibi okunur: "34000" → "otuz dört bin"
+    for kod in {e.group(1) for e in _KOD.finditer(metin)
+                if not turkce_kucuk(metin[max(0, e.start() - 6):e.start()]).endswith("posta ")}:
+        metin = re.sub(rf"(?<![\d.,]){kod}(?![\d]|[.,]\d|['’])", rakamlari_tek_tek(kod), metin)
+    return metin
 
 
 def _iban_oku(e: re.Match) -> str:
@@ -605,14 +624,18 @@ def normalize(
     # 5) IBAN — harfler ve rakamlar tek tek
     m = _IBAN.sub(_iban_oku, m)
 
-    # 6) Telefon — 0212 555 44 33
+    # 6) Telefon — 0212 555 44 33; kod ve şifre — "kodunuz 668866"
     m = _TELEFON.sub(lambda e: rakamlari_tek_tek(e.group(0)), m)
+    m = _kodlari_oku(m)
 
     # 7) Tarih ve saat. Önce aralıklar: "14:30-15:30" -> "14:30 ile 15:30"
     m = _ZAMAN_ARALIGI.sub(r"\1 ile \2", m)
     m = _ISO_TARIH.sub(_iso_tarih_oku, m)            # 2026-03-15 (aralık kuralından önce)
     m = _TARIH.sub(_tarih_oku, m)                    # 15.03.2026 / 15/03/2026 / 15-03-2026
     m = _SAAT.sub(_saat_oku, m)
+    m = _SAAT_NOKTALI_ARALIK.sub(lambda e: f"{saat_oku(e.group(1), e.group(2))} "
+                                 f"{'ile' if '-' in e.group(3) or '–' in e.group(3) else e.group(3).strip()} "
+                                 f"{saat_oku(e.group(4), e.group(5))}", m)          # "13.30 ile 17.00"
     m = _SAAT_NOKTALI.sub(_saat_oku, m)              # "saat 14.30"
     m = _SAAT_SIFIRLI.sub(_saat_oku, _SAAT_NOKTALI_EKLI.sub(_saat_oku, m))     # "06.45'te", "06.45"
 
