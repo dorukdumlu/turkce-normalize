@@ -441,7 +441,10 @@ def araliklari_oku(metin: str) -> str:
 
 _UNLU = "aeıioöuü"
 # Sayı: binlik gruplu ya da düz; "[\d.]+" cümle sonu noktasını da yutuyordu ("%18." → nokta kayboluyordu)
-_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?", _A)
+# Noktadan sonra 1-2 ya da 4+ rakam ondalıktır, düz sayıdaki gibi (_NOKTALI_ONDALIK): "%3.5" "üç.beş" okunuyordu
+_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(\d+)|\.(\d{1,2}|\d{4,})(?!\d|\.\d))?", _A)
+# İngilizce usulü sondaki işaret öne alınır: "15%" / "2.5 %" / "10-20%" -> "%15"; "5 % 3" dokunulmaz
+_YUZDE_SONDA = re.compile(r"(?<![\w.,%])(\d+(?:[.,]\d+)*(?:[ \t]?[-–][ \t]?\d+(?:[.,]\d+)*)?)[ \t]?%(?![\w%]|[ \t]?\d)")
 _SOZLUK_DESENLERI = [
     (re.compile(r"(?<![^\W_])" + re.escape(kisa) + r"(?![^\W_])"), sozluk[kisa])
     for sozluk in (KISALTMALAR, BIRIMLER)
@@ -450,7 +453,7 @@ _SOZLUK_DESENLERI = [
 
 
 def _yuzde_oku(e: re.Match) -> str:
-    tam, kesir = e.group(1), e.group(2)
+    tam, kesir = e.group(1), e.group(2) or e.group(3)
     return "yüzde " + (ondalik_oku(sayiyi_coz(tam), kesir) if kesir else sayi_oku(sayiyi_coz(tam)))
 
 
@@ -646,8 +649,9 @@ def normalize(
     #    o kurallarda tüketilmiş olur.
     m = kesirleri_oku(m)
 
-    # 10) Aralıklar — paradan önce ki "1.000-2.000 TL" iki ayrı tutar olarak okunsun.
-    m = araliklari_oku(m)
+    # 10) Aralıklar — paradan önce ki "1.000-2.000 TL" iki ayrı tutar olarak okunsun. Sondaki yüzde işareti
+    #     önce öne alınır ki "10-20%" yüzde aralığı olsun.
+    m = araliklari_oku(_YUZDE_SONDA.sub(r"%\1", m))
 
     # 11) Eksi sayılar — "-5 derece" -> "eksi beş derece"
     m = _EKSI.sub("eksi ", m)

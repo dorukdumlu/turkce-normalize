@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Yüzdede noktalı ondalık, düz sayıdaki gibi okunur: `%3.5` → "yüzde üç virgül beş", `%12.75` → "yüzde on iki
+  virgül yetmiş beş" (önceden "yüzde üç.beş", nokta okunuşta kalıyordu). Noktadan sonra üç rakam binlik kalır
+  (`%1.250`).
+- Sondaki yüzde işareti okunur: `15%`, `15 %` → "yüzde on beş", `2.5%` → "yüzde iki virgül beş", `10-20%` → "yüzde
+  on ile yirmi", `14%'ü` → "yüzde on dördü" (önceden "on beş%", işaret okunmadan kalıyordu). `5 % 3` dokunulmaz.
+
 ## 0.1.11 — ondalık, noktalı saat aralığı, kod, T.C., SMS
 
 COSMOS Speech Benchmark yöntemiyle (Whisper large-v3 hakem) yapılan ölçümde çıkan okuma hataları:
