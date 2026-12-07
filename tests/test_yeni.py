@@ -82,6 +82,33 @@ class Kesirler(unittest.TestCase):
         # Payı paydasından büyük olan kesir sayılmaz
         self.assertEqual(normalize("15/03 tarihinde"), "on beş/üç tarihinde")
 
+    def test_kesir_olmayan_egik_cizgi(self):
+        # issue #3: karar numarası, 7/24 ve son kullanma tarihi kesir okunuyordu
+        self.assertEqual(normalize("2012/3165 sayılı karar"), "iki bin on iki bölü üç bin yüz altmış beş sayılı karar")
+        self.assertEqual(normalize("2019/1 sayılı genelge"), "iki bin on dokuz bölü bir sayılı genelge")
+        self.assertEqual(normalize("100/200"), "yüz bölü iki yüz")
+        self.assertEqual(normalize("7/24 hizmet"), "yedi yirmi dört hizmet")
+        self.assertEqual(normalize("7/24'te açık"), "yedi yirmi dörtte açık")
+        self.assertEqual(normalize("24/7'de"), "yirmi dört yedide")
+        self.assertEqual(normalize("Kartınız 12/29'a kadar geçerli."), "Kartınız on iki yirmi dokuza kadar geçerli.")
+        self.assertEqual(normalize("son kullanma tarihi 11/28"), "son kullanma tarihi on bir yirmi sekiz")
+        self.assertEqual(normalize("12/29 tarihine kadar geçerli"), "on iki yirmi dokuz tarihine kadar geçerli")
+        self.assertEqual(normalize("640/480 çözünürlük"), "altı yüz kırk bölü dört yüz seksen çözünürlük")
+        # bağlam yoksa kesir kalır; payda 10'un kuvvetiyse de
+        self.assertEqual(normalize("12/29"), "yirmi dokuzda on iki")
+        self.assertEqual(normalize("1/16 final"), "on altıda bir final")
+        self.assertEqual(normalize("1/1000"), "binde bir")
+
+    def test_kesir_eki_uyar(self):
+        # ek okunuşun son sözcüğüne uyar ("üçte ikiü", "on ikia" çıkıyordu)
+        self.assertEqual(normalize("1/3'ü"), "üçte biri")
+        self.assertEqual(normalize("1/8'i"), "sekizde biri")
+        # ünlüyle biten okunuştan sonra iyelik eki: "üçte ikisi", "üçte ikiyi" değil
+        self.assertEqual(normalize("Bütçenin 2/3'ü harcandı."), "Bütçenin üçte ikisi harcandı.")
+        self.assertEqual(normalize("Oyların 2/3'ünü aldı."), "Oyların üçte ikisini aldı.")
+        self.assertEqual(normalize("2/5'i"), "beşte ikisi")
+        self.assertEqual(normalize("7/24'e"), "yedi yirmi dörde")
+
 
 class Araliklar(unittest.TestCase):
     def test_kucuk_sayilar(self):

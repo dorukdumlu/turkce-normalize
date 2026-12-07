@@ -246,6 +246,8 @@ def ek_ekle(okunus: str, ek: str) -> str:
     ek = turkce_kucuk(ek)
     if not ek:
         return okunus
+    if okunus.endswith("dört") and ek[0] in _UNLULER:
+        okunus = okunus[:-1] + "d"                   # "7/24'e" -> "yedi yirmi dörde"
     if okunus[-1] in _UNLULER and ek[0] in _UNLULER:
         ek = ("n" if re.match(r"[ıiuü]n(?![aeıioöuü])", ek) else "y") + ek
     elif okunus[-1] not in "fstkçşhp" and ek[0] in "tç":
