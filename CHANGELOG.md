@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.1.13 — yüzde: Doruk Dumlu'nun düzeltmesi (#2)
+
+0.1.12'deki yüzde kuralı yerine #2'deki daha kapsamlı çözüm kullanılır:
+
+- Yüzdede noktalı ondalık, düz sayıdaki gibi okunur: `%3.5` → "yüzde üç virgül beş", `%12.75` → "yüzde on iki
+  virgül yetmiş beş". Noktadan sonra üç rakam binlik kalır (`%1.250`).
+- Sondaki yüzde işareti okunur: `15%`, `15 %` → "yüzde on beş", `2.5%` → "yüzde iki virgül beş", `10-20%` → "yüzde
+  on ile yirmi" (0.1.12'de aralık okunmuyordu), `14%'ü` → "yüzde on dördü". `5 % 3` dokunulmaz.
+
 ## 0.1.12 — numara ve yüzde
 
 [tr-tts-norm-bench](https://github.com/dorukdumlu/tr-tts-norm-bench) ölçümünde kalan altı hata (61/67 → 67/67):
@@ -8,8 +17,7 @@
   `Başvuru numaranız 20261114` → "iki sıfır iki altı bir bir bir dört" (önceden "yirmi milyon…"),
   `Kargo takip numaranız 7340 1129 58` → "yedi üç dört sıfır, bir bir iki dokuz, beş sekiz", `2024-118734`.
   Beş rakamdan kısa tek sayı değişmez: `Kapı numarası 12` → "on iki".
-- Yüzdede noktalı ondalık: `%3.5` → "yüzde üç virgül beş" (önceden "yüzde üç.beş"); `%1.250` binlik kalır.
-- Sonda yüzde işareti: `15%` → "yüzde on beş" (önceden "on beş%").
+- Yüzdede noktalı ondalık: `%3.5` → "yüzde üç virgül beş"; sonda yüzde işareti: `15%` → "yüzde on beş".
 
 ## 0.1.11 — ondalık, noktalı saat aralığı, kod, T.C., SMS
 

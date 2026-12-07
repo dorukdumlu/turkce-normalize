@@ -40,7 +40,7 @@ from typing import Optional
 
 from .cografi import cografi_uygula
 from .sayilar import (
-    bulunma_eki, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku, sondaki_yuzdeyi_one_al,
+    bulunma_eki, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
     eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
 )
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
@@ -441,7 +441,10 @@ def araliklari_oku(metin: str) -> str:
 
 _UNLU = "aeıioöuü"
 # Sayı: binlik gruplu ya da düz; "[\d.]+" cümle sonu noktasını da yutuyordu ("%18." → nokta kayboluyordu)
-_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(\d+)|\.(\d{1,2})(?!\d))?", _A)   # "%3.5" de
+# Noktadan sonra 1-2 ya da 4+ rakam ondalıktır, düz sayıdaki gibi (_NOKTALI_ONDALIK): "%3.5" "üç.beş" okunuyordu
+_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(\d+)|\.(\d{1,2}|\d{4,})(?!\d|\.\d))?", _A)
+# İngilizce usulü sondaki işaret öne alınır: "15%" / "2.5 %" / "10-20%" -> "%15"; "5 % 3" dokunulmaz
+_YUZDE_SONDA = re.compile(r"(?<![\w.,%])(\d+(?:[.,]\d+)*(?:[ \t]?[-–][ \t]?\d+(?:[.,]\d+)*)?)[ \t]?%(?![\w%]|[ \t]?\d)")
 _SOZLUK_DESENLERI = [
     (re.compile(r"(?<![^\W_])" + re.escape(kisa) + r"(?![^\W_])"), sozluk[kisa])
     for sozluk in (KISALTMALAR, BIRIMLER)
@@ -626,7 +629,7 @@ def normalize(
 
     # 6) Telefon — 0212 555 44 33; kod ve şifre — "kodunuz 668866"
     m = _TELEFON.sub(lambda e: rakamlari_tek_tek(e.group(0)), m)
-    m = sondaki_yuzdeyi_one_al(numaralari_oku(_kodlari_oku(m)))   # "numaranız 20261114", "15%"
+    m = numaralari_oku(_kodlari_oku(m))              # "numaranız 20261114" rakam rakam
 
     # 7) Tarih ve saat. Önce aralıklar: "14:30-15:30" -> "14:30 ile 15:30"
     m = _ZAMAN_ARALIGI.sub(r"\1 ile \2", m)
@@ -646,8 +649,9 @@ def normalize(
     #    o kurallarda tüketilmiş olur.
     m = kesirleri_oku(m)
 
-    # 10) Aralıklar — paradan önce ki "1.000-2.000 TL" iki ayrı tutar olarak okunsun.
-    m = araliklari_oku(m)
+    # 10) Aralıklar — paradan önce ki "1.000-2.000 TL" iki ayrı tutar olarak okunsun. Sondaki yüzde işareti
+    #     önce öne alınır ki "10-20%" yüzde aralığı olsun.
+    m = araliklari_oku(_YUZDE_SONDA.sub(r"%\1", m))
 
     # 11) Eksi sayılar — "-5 derece" -> "eksi beş derece"
     m = _EKSI.sub("eksi ", m)

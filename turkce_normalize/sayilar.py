@@ -349,10 +349,3 @@ def numaralari_oku(metin: str) -> str:
     """"Müşteri numaranız 004512" -> "Müşteri numaranız sıfır sıfır dört beş bir iki"."""
     return _NUMARA.sub(_numara_oku, metin)
 
-
-# Sonda yüzde işareti (İngilizce usulü): "15%" → "%15" (07.12.2026: "on beş%" okunuyordu).
-_SONDA_YUZDE = re.compile(r"(?<![\w.,%])(\d+(?:[.,]\d+)?)[ \t]?%(?![\w%])")
-
-
-def sondaki_yuzdeyi_one_al(metin: str) -> str:
-    return _SONDA_YUZDE.sub(r"%\1", metin)

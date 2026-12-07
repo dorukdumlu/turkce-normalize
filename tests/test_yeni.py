@@ -283,6 +283,21 @@ class Eklenenler(unittest.TestCase):
         self.assertEqual(normalize("KDV %18."), "katma değer vergisi yüzde on sekiz.")
         self.assertEqual(normalize("%1.250 arttı"), "yüzde bin iki yüz elli arttı")
 
+    def test_yuzde_noktali_ondalik(self):
+        # Düz sayıdaki gibi: noktadan sonra 1-2 rakam ondalıktır ("%3.5" "yüzde üç.beş" okunuyordu)
+        self.assertEqual(normalize("Faiz oranı %3.5 oldu."), "Faiz oranı yüzde üç virgül beş oldu.")
+        self.assertEqual(normalize("%12.75 arttı"), "yüzde on iki virgül yetmiş beş arttı")
+        self.assertEqual(normalize("%3.50"), "yüzde üç virgül elli")
+        self.assertEqual(normalize("%0.5'lik"), "yüzde sıfır virgül beşlik")
+
+    def test_yuzde_isareti_sonda(self):
+        # İngilizce usulü "15%": işaret okunmadan kalıyordu ("on beş%")
+        self.assertEqual(normalize("Prim 15% arttı."), "Prim yüzde on beş arttı.")
+        self.assertEqual(normalize("Prim 15 % arttı."), "Prim yüzde on beş arttı.")
+        self.assertEqual(normalize("2.5% faiz"), "yüzde iki virgül beş faiz")
+        self.assertEqual(normalize("14%'ü"), "yüzde on dördü")
+        self.assertEqual(normalize("10-20% indirim"), "yüzde on ile yirmi indirim")
+
 
 class ParaEki(unittest.TestCase):
     """Ek "TL"ye göre yazılır (TL'den, TL'ye); okunuşta lira / kuruşa uymalı."""
