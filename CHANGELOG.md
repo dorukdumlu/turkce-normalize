@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.1.14 — ölçekli tutar ve eğik çizgi: Doruk Dumlu (#5, #6)
 
 - Önünde para simgesi, ardında ölçek olan tutar ölçekle birlikte okunur, birim sona geçer: `₺10,7 milyon` → "on
   virgül yedi milyon lira" (önceden "on lira yetmiş kuruş milyon"), `₺5 milyar` → "beş milyar lira" (önceden "beş
