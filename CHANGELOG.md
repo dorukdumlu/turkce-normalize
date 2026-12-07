@@ -2,6 +2,9 @@
 
 ## Yayımlanmamış
 
+- `dogrula(kaynak, okunus)`: okunuştaki sayıları, ayları, lira ve kuruşu, "yüzde" ve "eksi"yi değere çevirip
+  kaynaktaki rakamlarla karşılaştırır (`turkce_normalize/dogrula.py`). LLM ile üretilen okunuşu TTS'e göndermeden
+  kontrol etmek ve `normalize()` çıktısını etiketsiz metin üstünde denemek için.
 - Yüzdede noktalı ondalık, düz sayıdaki gibi okunur: `%3.5` → "yüzde üç virgül beş", `%12.75` → "yüzde on iki
   virgül yetmiş beş" (önceden "yüzde üç.beş", nokta okunuşta kalıyordu). Noktadan sonra üç rakam binlik kalır
   (`%1.250`).

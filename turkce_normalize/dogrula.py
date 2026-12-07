@@ -1,0 +1,405 @@
+"""
+Okunuş, kaynak metindeki sayıları söylüyor mu? Bir normalizasyon çıktısının kontrolü; normalizasyon değil.
+
+Sayıları bir dil modeline yazdıran bir sesli asistan, her cevabı seslendirmeden önce kontrol edebilir: okunuştaki
+sayıları yeniden değere çevirir, kaynaktaki rakamlarla karşılaştırır, tutmazsa ``normalize()`` okunuşuna döner.
+Referans okunuş gerekmez; kaynak metin yeter. Aynı kontrol ``normalize()`` çıktısını etiketsiz büyük bir metin
+üstünde denemek için de kullanılır.
+
+    >>> from turkce_normalize.dogrula import dogrula
+    >>> dogrula("Borcunuz 3.250 TL.", "Borcunuz üç bin iki yüz elli lira.")
+    True
+    >>> dogrula("Borcunuz 3.250 TL.", "Borcunuz üç iki yüz elli lira.")
+    False
+
+İki metin de söylendikleri sırayla bir değer dizisine çevrilir: her sayı (rakamla ya da yazıyla: "dört yüz",
+"dördüncü", "yirmi yedide"), ay adı ayın numarası olarak, "virgül" ve ondalık virgül ",", "buçuk" ",5", "yüzde" ve "%"
+"%", bir sayıdan önceki "eksi" "-", lira (TL, ₺) "L", kuruş "K". Öteki kelimeler yok sayılır. Okunuşun dizisi kaynağın
+izin verdiği okunuşlardan biriyse okunuş tutar:
+
+- baştaki sıfır okunmayabilir ("05.02.2027" → "beş şubat"), sıfırlardan oluşan bir grup hiç okunmayabilir ("17:00" →
+  "on yedi", "0,75 TL" → "yetmiş beş kuruş");
+- ":30" "buçuk" okunabilir; gün ve ay ikisi de 12 ya da küçükse tarih ay başta okunabilir;
+- "1.250,50 TL" → "bin iki yüz elli lira elli kuruş" ya da "bin iki yüz elli virgül elli lira";
+- "2,5 milyon" → "iki buçuk milyon" ya da "iki milyon beş yüz bin", "2 bin 240" → "iki bin iki yüz kırk".
+
+Bir tutar tek sayı olarak söylenmelidir: "3.250", "1.250,50", "250 TL", "%15", "3 bin". "üç iki yüz elli lira" (3 ve
+250) "3.250 TL" ile tutmaz. Tarihin ve saatin parçaları ("05.02.2027", "10:15") ayrı sayılardır.
+
+Değerlere bakar, kelime seçimine bakmaz: "bir bin beş yüz" "1.500" ile tutar; İngilizce sayı kelimeleri okunmaz;
+"kurus" "kuruş" değildir.
+
+Bilinen sınırlar:
+
+- Yabancı para birimlerinin alt birimlerini okumaz. "0,83 EUR" için "seksen üç sent" doğru bir okunuştur ama
+  reddedilir; "10,5 GBP" için "on sterlin elli peni" de. Yabancı para biriminin kendisi (avro, dolar, €, $) yok
+  sayılır, yalnız tutar karşılaştırılır.
+- Gruplanmış rakam dizileri: para işareti, yüzde, ölçek kelimesi (bin, milyon) ya da ayraç (nokta, virgül, iki nokta)
+  olmayan düz bir rakam dizisi telefon numarası ya da kod olabileceğinden, istenen yerden bölünerek okunabilir
+  ("0532 123 45 67", "Dahili 1234" → "on iki otuz dört"). Bunun bedeli: "MS 735" için "yedi otuz beş", "3250 adet"
+  için "üç iki yüz elli adet" de kabul edilir.
+- Kesirler ve Roma rakamları okunmaz: "3/4" için "dörtte üç", "1/2" için "yarım", "XX." için "yirminci" reddedilir.
+  Kesirde payda önce söylenir; bunu kabul etmek "2012/3165" için "üç bin yüz altmış beşte iki bin on iki"yi de kabul
+  etmek olurdu, kontrol bu yüzden eğik çizgili sayıyı yazıldığı sırayla bekler.
+- Sayı ya da ay adıyla başlayan sıradan kelimeler sayı sayılır: "ona" 10, "altında" 6, "yüzü" 100, "yemek yedi" 7,
+  "ocakta" 1. İki metinde de aynı kelime durursa sonuç değişmez; okunuş kelimeyi değiştirirse ("Ona" yerine
+  "Kendisine") doğru okunuş reddedilir. Hata hep red yönündedir, yanlış bir tutarı kabul ettirmez.
+- Noktalama sayıları ayırır, boşluk ayırmaz: "beş yüz otuz iki yüz yirmi üç" 530 ve 223 okunur (532 ve 123 değil);
+  araya virgül girerse doğru okunur.
+
+Bağımlılığı yoktur.
+"""
+from __future__ import annotations
+
+import re
+from decimal import Decimal, InvalidOperation
+
+from .sayilar import turkce_kucuk
+
+__all__ = ["dogrula", "degerler"]
+
+_BIRLER = {"sıfır": 0, "bir": 1, "iki": 2, "üç": 3, "dört": 4, "dörd": 4, "beş": 5, "altı": 6, "yedi": 7,
+           "sekiz": 8, "dokuz": 9}
+_ONLAR = {"on": 10, "yirmi": 20, "otuz": 30, "kırk": 40, "elli": 50, "altmış": 60, "yetmiş": 70, "seksen": 80,
+          "doksan": 90}
+_OLCEKLER = {"bin": 10**3, "milyon": 10**6, "milyar": 10**9, "trilyon": 10**12}
+_AYLAR = {"ocak": 1, "ocağ": 1, "şubat": 2, "mart": 3, "nisan": 4, "mayıs": 5, "haziran": 6, "temmuz": 7,
+          "ağustos": 8, "eylül": 9, "ekim": 10, "kasım": 11, "aralık": 12, "aralığ": 12}
+_ISARETLER = {"yüzde": "%", "virgül": ",", "buçuk": ",5", "buçuğ": ",5", "lira": "L", "tl": "L", "try": "L",
+              "kuruş": "K"}
+
+# Bir sayı kelimesinden sonra gelebilecek ekler: hâl, iyelik, çoğul, sıra, ek-fiil ("dörde", "yirmi yedide",
+# "dördüncü", "onuncusu", "doksanlarda", "beştir", "yüzlük")
+_EK = re.compile(
+    r"(?:[ıiuü]?nc[ıiuü])?"
+    r"(?:[ıiuü]|y[ıiuü]|s[ıiuü]|n?[ıiuü]n|y?[ae]|n[ae]|n[ıiuü]|n?[dt][ae]n?|[dt][ae]ki|l[ıiuü]k|l[ıiuü]|l[ae]r|y?l[ae]"
+    r"|[dt][ıiuü]r|y?[ıiuü]m)*"
+)
+_KOKLER = sorted(
+    [(k, "birler" if d < 10 else "onlar", d) for k, d in {**_BIRLER, **_ONLAR}.items()]
+    + [("yüz", "yuzler", 100)]
+    + [(k, "olcek", d) for k, d in _OLCEKLER.items()]
+    + [(k, "ay", d) for k, d in _AYLAR.items()]
+    + [(k, "isaret", d) for k, d in _ISARETLER.items()],
+    key=lambda k: -len(k[0]),
+)
+_PARCA = re.compile(r"\d+(?:[.,:/]\d+)*|[^\W\d_]+|\S")
+_BINLIKLI = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?")
+_ARA = "_"  # art arda söylenen iki sayının arası
+_BOSLUK = "_?"
+
+
+def _kelime(k: str):
+    """Sayı kelimesi, ay ya da işaret kelimesi için (tür, değer, ekli_mi); başka bir kelime için None."""
+    k = turkce_kucuk(k)
+    for kok, tur, deger in _KOKLER:
+        if k.startswith(kok) and _EK.fullmatch(k[len(kok):]):
+            return tur, deger, k != kok
+    return None
+
+
+def _tur(parca) -> str:
+    bilgi = _kelime(parca[1]) if parca[0] == "kelime" else None
+    return bilgi[0] if bilgi else ""
+
+
+def _parcalar(metin: str) -> list:
+    """("sayi", "1.250,50"), ("kelime", "lira"), ("simge", "%"); tutardan önceki ₺ tutarın sonrasına geçer."""
+    parcalar, araliklar = [], []
+    for m in _PARCA.finditer(metin):
+        p = m.group()
+        tur = "sayi" if p[0].isdigit() else "kelime" if p[0].isalpha() or p[0] == "_" else "simge"
+        parcalar.append((tur, p))
+        araliklar.append(m.span())
+    cikti, i = [], 0
+    while i < len(parcalar):
+        tur, p = parcalar[i]
+        if p in "-−" and tur == "simge":
+            bas, son = araliklar[i]
+            # eksi işareti öncesinden ayrık, sonrasındaki sayıya bitişiktir: "Dışarısı -3"; "18-24" ya da
+            # "2008 - 2009" aralığı, "COVID-19" değil
+            bitisik = i + 1 < len(parcalar) and parcalar[i + 1][0] == "sayi" and araliklar[i + 1][0] == son
+            ayrik = bas == 0 or metin[bas - 1].isspace() or metin[bas - 1] in "(["
+            if bitisik and ayrik and (not cikti or cikti[-1][0] != "sayi"):
+                cikti.append(("simge", "-"))
+            i += 1
+            continue
+        if p == "₺" and i + 1 < len(parcalar) and parcalar[i + 1][0] == "sayi":
+            j = i + 2
+            while j < len(parcalar) and _tur(parcalar[j]) == "olcek":
+                j += 1
+            cikti.extend(parcalar[i + 1:j])
+            cikti.append(("simge", "₺"))
+            i = j
+            continue
+        cikti.append(parcalar[i])
+        i += 1
+    return cikti
+
+
+class _Kelimeler:
+    """Sayı kelimelerini değere çevirir: "bin dokuz yüz yetmiş beş" 1975, "on on beş" 10 ve 15."""
+
+    def __init__(self, yaz):
+        self.yaz = yaz
+        self.acik = False
+        self.toplam = self.blok = 0
+        self.son_tur = self.son_deger = None
+        self.son_olcek = None
+        self.kesir = False  # "virgül"den sonraki sayı: "iki virgül beş milyon" 2,5 ve bir milyon
+
+    def kapat(self):
+        if self.acik:
+            self.yaz(str(self.toplam + self.blok))
+            self.kesir = False
+        self.acik = False
+        self.toplam = self.blok = 0
+        self.son_tur = self.son_deger = self.son_olcek = None
+
+    def baslat(self):
+        self.kapat()
+        self.acik = True
+
+    def ekle(self, tur: str, deger: int, ekli: bool):
+        if tur == "birler" and deger == 0:
+            self.kapat()
+            self.yaz("0")
+            return
+        if tur == "birler":
+            if not self.acik or self.blok % 10 or self.son_tur == "birler":
+                self.baslat()
+            self.blok += deger
+        elif tur == "onlar":
+            if not self.acik or self.blok % 100:
+                self.baslat()
+            self.blok += deger
+        elif tur == "yuzler":
+            if self.acik and self.blok >= 10 and self.son_tur == "birler":
+                # "doksan iki yüz" 90 ve 200'dür, 92 ve 100 değil
+                birler = self.son_deger
+                self.blok -= birler
+                self.kapat()
+                self.acik, self.blok = True, birler * 100
+            elif self.acik and self.blok < 10:
+                self.blok = (self.blok or 1) * 100
+            else:
+                self.baslat()
+                self.blok = 100
+        elif tur == "olcek":
+            if not self.acik or self.kesir or (self.son_olcek is not None and deger >= self.son_olcek):
+                self.baslat()
+            self.toplam += (self.blok or 1) * deger
+            self.blok = 0
+            self.son_olcek = deger
+        self.son_tur, self.son_deger = tur, deger
+        if ekli:
+            self.kapat()
+
+
+def _sayi(p: str):
+    """Yazılı bir tutarın değeri ("1.250,50", "2,5", "15"); tarih, saat ya da başka bir parça için None."""
+    if _BINLIKLI.fullmatch(p):
+        p = p.replace(".", "")
+    elif re.search(r"[.:/]", p) or p.count(",") > 1:
+        return None
+    try:
+        return Decimal(p.replace(",", "."))
+    except InvalidOperation:
+        return None
+
+
+def _yalin(p: str) -> str:
+    """Rakamla yazılmış parçanın değer dizisi, her rakam korunur: "1.250,50" → "1250,50", "05.02.2027" → "05022027"."""
+    if _BINLIKLI.fullmatch(p):
+        return p.replace(".", "")
+    return re.sub(r"[.:/]", "", p)
+
+
+def _lira_mi(parca) -> bool:
+    if parca[0] == "simge":
+        return parca[1] == "₺"
+    bilgi = _kelime(parca[1]) if parca[0] == "kelime" else None
+    return bilgi is not None and bilgi[0] == "isaret" and bilgi[1] == "L"
+
+
+def _bol(secenek: str, kod: bool) -> str:
+    """Bir rakam dizisinin düzenli ifadesi; kod her yerinden bölünebilir."""
+    if not kod:
+        return re.escape(secenek)
+    return _BOSLUK.join(re.escape(r) for r in secenek)
+
+
+def _okunuslar(p: str, kod: bool) -> str:
+    """Rakamla yazılmış bir parçanın söylenebileceği biçimlerin düzenli ifadesi."""
+    if _BINLIKLI.fullmatch(p):
+        tam, _, kesir = p.replace(".", "").partition(",")
+        return re.escape(tam) + ("," + re.escape(kesir) if kesir else "")
+    gruplar, ayraclar = re.split(r"[.,:/]", p), re.findall(r"[.,:/]", p)
+    secenekler = []
+    for g in gruplar:
+        s = {g, str(int(g))}
+        if int(g) == 0:
+            s.add("")
+        secenekler.append(s)
+    saat = len(gruplar) == 2 and ayraclar[0] in ".:" and len(gruplar[1]) == 2 and int(gruplar[0]) <= 24
+    if saat and gruplar[1] == "30":
+        secenekler[1].add(",5")
+    siralar = [list(range(len(gruplar)))]
+    tarih = len(gruplar) == 3 and ayraclar[0] == ayraclar[1] and ayraclar[0] in "./"
+    if tarih and 0 < int(gruplar[0]) <= 12 and int(gruplar[1]) <= 12:
+        siralar.append([1, 0, 2])
+    if len(gruplar) == 2 and ayraclar[0] == ".":
+        ayraclar.append(",")  # "9.6" ondalık da olabilir: "dokuz virgül altı"
+        siralar.append([0, 1, -1])
+    cikti = []
+    for sira in siralar:
+        ayrac = None
+        if sira[-1] == -1:
+            sira, ayrac = sira[:-1], ","
+        bolumler = []
+        for k, i in enumerate(sira):
+            if k:
+                bolumler.append(ayrac or ("," if ayraclar[k - 1] == "," else _BOSLUK))
+            g = gruplar[i]
+            grup_kod = kod or (len(g) > 1 and g.startswith("0"))
+            sirali = sorted(secenekler[i], key=len, reverse=True)
+            bolumler.append(
+                "(?:" + "|".join(_bol(s, grup_kod) if s[:1].isdigit() else re.escape(s) for s in sirali) + ")"
+            )
+        cikti.append("".join(bolumler))
+    return "(?:" + "|".join(cikti) + ")"
+
+
+def _kod_mu(parcalar, i) -> bool:
+    """parcalar[i]'deki sayı, istenen büyüklükte gruplarla okunabilecek bir kod mu?"""
+    p = parcalar[i][1]
+    if re.search(r"[.,:/]", p):
+        return False  # "3.250", "1.250,50", tarih ya da saat: parçalarına _okunuslar() bakar
+    once = parcalar[i - 1] if i > 0 else None
+    if once is not None and once[0] == "simge" and once[1] in "%₺":
+        return False
+    sonra = parcalar[i + 1] if i + 1 < len(parcalar) else None
+    if sonra is not None:
+        if sonra[0] == "simge" and sonra[1] in "%₺":
+            return False
+        if _tur(sonra) in ("olcek", "isaret"):
+            return False  # "250 TL", "3 bin", "15 kuruş"
+    return True
+
+
+class _Soylenen:
+    """Okunuşun değerlerini toplar; art arda söylenen iki sayının arasına ayraç koyar."""
+
+    def __init__(self):
+        self.bolumler: list = []
+
+    def __call__(self, s: str):
+        if self.bolumler and self.bolumler[-1][-1:].isdigit() and s[:1].isdigit():
+            self.bolumler.append(_ARA)
+        self.bolumler.append(s)
+
+    def metin(self) -> str:
+        return "".join(self.bolumler)
+
+
+def _yuru(parcalar, soylenen: bool, birlesik: bool = True) -> str:
+    """Okunuşun değer dizisi ya da yazılı metnin okunuşlarının düzenli ifadesi."""
+    if soylenen:
+        topla = _Soylenen()
+        yaz = topla
+    else:
+        cikti: list = []
+
+        def yaz(s):
+            cikti.append(re.escape(s))
+    kelimeler = _Kelimeler(yaz)
+    i = 0
+    while i < len(parcalar):
+        tur, p = parcalar[i]
+        if tur == "sayi":
+            kelimeler.kapat()
+            if soylenen:
+                yaz(_yalin(p))
+                i += 1
+            else:
+                i = _yazili_tutar(parcalar, i, cikti, birlesik)
+            continue
+        bilgi = _kelime(p) if tur == "kelime" else None
+        if bilgi is None:
+            kelimeler.kapat()
+            if tur == "simge" and p in "%-₺":
+                yaz({"%": "%", "-": "-", "₺": "L"}[p])
+            elif tur == "kelime" and turkce_kucuk(p) == "eksi" and i + 1 < len(parcalar):
+                yaz("-")
+            i += 1
+            continue
+        ktur, deger, ekli = bilgi
+        if ktur in ("ay", "isaret"):
+            kelimeler.kapat()
+            yaz(str(deger))
+            kelimeler.kesir = deger == ","
+        else:
+            kelimeler.ekle(ktur, deger, ekli)
+        i += 1
+    kelimeler.kapat()
+    return topla.metin() if soylenen else _BOSLUK.join(cikti)
+
+
+def _yazili_tutar(parcalar, i, cikti, birlesik: bool = True) -> int:
+    """parcalar[i]'deki sayının ardındaki ölçek kelimeleri ve lirayla okunuşları; sonraki parçanın sırasını döner."""
+    p = parcalar[i][1]
+    deger = _sayi(p)
+    # "2,5 milyon", "3 milyar 755 milyon", "2 bin 240": tek sayı olarak da söylenir
+    k, toplam, son, olcekli = i + 1, Decimal(0), None, False
+    d = deger
+    while birlesik and d is not None and k < len(parcalar) and parcalar[k][0] == "kelime":
+        bilgi = _kelime(parcalar[k][1])
+        if not bilgi or bilgi[0] != "olcek" or (son is not None and bilgi[1] >= son):
+            break
+        toplam += d * bilgi[1]
+        son, olcekli, k = bilgi[1], True, k + 1
+        d = None
+        if k < len(parcalar) and parcalar[k][0] == "sayi":
+            sonraki = _sayi(parcalar[k][1])
+            olcek_izler = k + 1 < len(parcalar) and _tur(parcalar[k + 1]) == "olcek"
+            if sonraki is not None and olcek_izler:
+                d, k = sonraki, k + 1
+            elif sonraki is not None and sonraki < son:
+                toplam += sonraki
+                k += 1
+                break
+    if olcekli:
+        yazildigi_gibi, tam = _yuru(parcalar[i:k], soylenen=False, birlesik=False), int(toplam)
+        kesir = str(toplam).partition(".")[2].rstrip("0")
+        if k < len(parcalar) and _lira_mi(parcalar[k]):
+            secenekler = [yazildigi_gibi + _BOSLUK + "L", re.escape(f"{tam}L" if not kesir else f"{tam},{kesir}L")]
+            if kesir:
+                secenekler.append(re.escape(f"{tam}L{int(kesir.ljust(2, '0')[:2])}K"))
+            k += 1
+        else:
+            secenekler = [yazildigi_gibi] + ([re.escape(str(tam))] if not kesir else [])
+        cikti.append("(?:" + "|".join(secenekler) + ")")
+        return k
+    temel = _okunuslar(p, _kod_mu(parcalar, i))
+    if deger is not None and "," in p and i + 1 < len(parcalar) and _lira_mi(parcalar[i + 1]):
+        tam, _, kesir = _yalin(p).partition(",")
+        kurus = str(int(kesir.ljust(2, "0")[:2]))
+        secenekler = [temel + "L", re.escape(str(int(tam))) + "L" + re.escape(kurus) + "K"]
+        if int(tam) == 0:
+            secenekler.append(re.escape(kurus) + "K")
+        if int(kurus) == 0:
+            secenekler.append(re.escape(str(int(tam))) + "L")
+        cikti.append("(?:" + "|".join(secenekler) + ")")
+        return i + 2
+    cikti.append(temel)
+    return i + 1
+
+
+def degerler(okunus: str) -> str:
+    """Okunuşun değer dizisi: "üç bin iki yüz elli lira" → "3250L", "üç iki yüz elli lira" → "3_250L"."""
+    return _yuru(_parcalar(okunus), soylenen=True)
+
+
+def dogrula(kaynak: str, okunus: str) -> bool:
+    """Okunuş, kaynak metnin sayılarını (her tutarı tek sayı olarak) söylüyor mu?"""
+    return re.fullmatch(_yuru(_parcalar(kaynak), soylenen=False), degerler(okunus)) is not None
