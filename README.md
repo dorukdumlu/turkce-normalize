@@ -163,6 +163,7 @@ rakamları) `turkce_normalize/dogrula.py` dosyasının başında yazılı.
 | Sıra sayısı | `3. madde` | üçüncü madde |
 | Para | `1.250,50 ₺`, `2.360 TL` | bin iki yüz elli lira elli kuruş |
 | Döviz | `25 €`, `$100'den`, `10,5 GBP` | yirmi beş avro, yüz dolardan, on sterlin elli peni |
+| Ölçekli tutar | `₺10,7 milyon`, `$1,5 milyar` | on virgül yedi milyon lira, bir virgül beş milyar dolar |
 | Yüzde | `%18`, `% 18,5`, `%3.5`, `15%` | yüzde on sekiz |
 | Tarih | `15.03.2026`, `15/03/2026` | on beş mart iki bin yirmi altı |
 | Saat | `14:05`, `09:00'da` | on dört sıfır beş, dokuzda |
@@ -210,8 +211,14 @@ olarak okunur:
   ç, f, h, k, p, s, ş, t'den sonra **te/ta**, diğerlerinde **de/da**.
 - Tam sayılı kesir: `2 1/2` → iki buçuk, `3 3/4` → üç tam dörtte üç; `½ ¼ ¾`
   karakterleri de okunur.
-- Yalnızca **bayağı kesirler** (pay < payda) okunur; `15/03` dokunulmaz. `24/7` → yirmi dört yedi.
-- Ekli kesir: `1/2'si` → yarısı, `1/4'ü` → çeyreği, `3/4'ü` → dörtte üçü.
+- Yalnızca **bayağı kesirler** (pay < payda) okunur; `15/03` dokunulmaz. `24/7` → yirmi dört yedi, `7/24` → yedi yirmi
+  dört.
+- Kesir sayılmayanlar "bölü" okunur: bir yanı 1900–2099 arası dört haneli sayı olan (`2012/3165 sayılı` → iki bin on iki
+  bölü üç bin yüz altmış beş) ya da iki yanı da 100 ve üstü olan (`640/480` → altı yüz kırk bölü dört yüz seksen).
+  `1/1000` → binde bir, `2/128` → yüz yirmi sekizde iki.
+- Son kullanma tarihi iki sayı okunur: `SKT: 12/29`, `12/29'a kadar geçerli` → on iki yirmi dokuz(a); bağlamsız `12/29`
+  kesirdir.
+- Ekli kesir: `1/2'si` → yarısı, `1/4'ü` → çeyreği, `3/4'ü` → dörtte üçü, `2/3'ü` → üçte ikisi.
 - Tarih (`15/03/2026`) ve ölçek (`1/25.000`, `1:1000`) kuralları önce çalışır.
 - Adreste kapı numarası: `No: 5/7` → No: beş bölü yedi.
 
@@ -242,8 +249,12 @@ olarak okunur:
 - Kelime gibi okunan kısaltmalar (`KELIME_GIBI_OKUNANLAR`) harf harf okunmaz,
   modelin hecelememesi için küçük harfe çevrilir: NATO, NASA, AFAD, TOKİ,
   BOTAŞ, TEDAŞ, İSKİ, ASKİ, ODTÜ, YÖK, TÜİK, İŞKUR, MİT, ASELSAN, TÜBİTAK,
-  HAVELSAN, ROKETSAN, KOSGEB, UNESCO, UNICEF … `ÖSYM`, `SGK`, `İETT`, `PTT`
+  HAVELSAN, ROKETSAN, KOSGEB … `ÖSYM`, `SGK`, `İETT`, `PTT`
   harf harf okunur.
+- Ne harf harf ne de Türkçe kelime gibi doğru çıkanların okunuşu açıkça yazılıdır
+  (`OKUNUSU_YAZILI`): COVID → kovid, FIFA → fifa, UNICEF → yunisef, BIST → bist,
+  QR → kü ar, CEO → si i o, CNN → si en en, MR → emar. Ek okunuşa uyar: `COVID'e` → kovide.
+  Bağlama göre anlamı değişenler (MS, BT) bilerek listede yok.
 - Büyük harfle yazılmış sıradan kelimeler (`UYARI`, `VE`, `MI` …,
   `BILINEN_KELIMELER`) ve bunların komşusu olan büyük harfli kelimeler
   (`GELDİ MI`) kısaltma sayılmaz. 6+ harfli tokenlar ve yalnızca I/V/X'ten
@@ -332,6 +343,7 @@ içinde `normalizasyon_sinavi` olarak başka sistemlerin ölçülmesi için de y
 | Dosya | İçerik |
 |---|---|
 | `turkce_normalize/normalize.py` | `normalize()` ve kural sırası; kısaltma, birim, Roma rakamı, kesir, aralık, simge, e-posta/adres kuralları |
+| `turkce_normalize/kisaltmalar.py` | kısaltma tabloları: açılımlar, birimler, kelime gibi okunanlar, okunuşu yazılı olanlar, kısaltma sayılmayan kelimeler |
 | `turkce_normalize/sayilar.py` | sayı, sıra sayısı, ondalık okuma; harf adları, bulunma eki, Türkçe büyük/küçük harf |
 | `turkce_normalize/cografi.py` | koordinat, ölçek, pafta, EPSG/UTM, alan birimleri |
 | `turkce_normalize/telaffuz.py` | gömülü CBS/yazılım telaffuz sözlüğü, yabancı adlar, `sozluk_birlestir` |

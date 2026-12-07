@@ -1,15 +1,53 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.1.15 — yabancı ve sık kısaltmaların okunuşu
+
+- Okunuşu ne harf harf ne de Türkçe kelime gibi doğru çıkan kısaltmalar için açık okunuş tablosu
+  (`OKUNUSU_YAZILI`): `COVID` → "kovid" (önceden "covıd"), `FIFA` → "fifa" ("fıfa"), `UNICEF` → "yunisef"
+  ("unıcef"), `AIDS` → "eyds" ("aıds"), `BIST` → "bist" ("beısete"), `KAP` → "kap" ("kaape"), `QR` → "kü ar"
+  ("küre"), `SIM` → "sim", `POS` → "pos", `CEO` → "si i o", `VIP` → "vi ay pi", `CNN` → "si en en", `BBC` → "bi bi
+  si", `IMF` → "ay em ef", `OECD` → "o e ce de", `OPEC` → "opek", `WHO` → "dabılyu eyç o", `MR` → "emar", `AA` → "a
+  a", `İHA` → "iha". Ek okunuşa uyar (`COVID'e` → "kovide"); büyük harfli cümlede (`HABER: POS CİHAZI`) dokunulmaz.
+  Liste, Zemberek kısaltma sözlüğünden süzülen kategorilerle (kurum, medya, ekonomi, sağlık, teknoloji) denendi.
+- Kısaltma tabloları `normalize.py`'den `kisaltmalar.py`'ye taşındı (700 satır sınırı); eski içe aktarmalar çalışır.
+
+## 0.1.14 — ölçekli tutar ve eğik çizgi: Doruk Dumlu (#5, #6)
+
+- Önünde para simgesi, ardında ölçek olan tutar ölçekle birlikte okunur, birim sona geçer: `₺10,7 milyon` → "on
+  virgül yedi milyon lira" (önceden "on lira yetmiş kuruş milyon"), `₺5 milyar` → "beş milyar lira" (önceden "beş
+  lira milyar"), `$1,5 milyar` → "bir virgül beş milyar dolar", `₺5 milyarlık` → "beş milyar liralık". Ardından
+  bir sayı daha gelen tutar (`₺10 bin 500`) eskisi gibi okunur. (#3)
+- Kesir olmayan eğik çizgili sayılar "bölü" ile okunur: karar ve dosya numarası `2012/3165 sayılı` → "iki bin on iki
+  bölü üç bin yüz altmış beş sayılı" (önceden "üç bin yüz altmış beşte iki bin on iki"), `2019/1` → "iki bin on dokuz
+  bölü bir" (önceden "iki bin on dokuz/bir"), `640/480` → "altı yüz kırk bölü dört yüz seksen". Bir yanı 1900–2099
+  arası dört haneli sayı olan ya da iki yanı da 100 ve üstü olanlar kesir sayılmaz; `1/1000` "binde bir", `2/128`
+  "yüz yirmi sekizde iki" kalır. `7/24` → "yedi yirmi dört" (önceden "yirmi dörtte yedi"). Son kullanma tarihi iki
+  sayı okunur: `12/29'a kadar geçerli`, `SKT: 12/29` → "on iki yirmi dokuz…" (önceden "yirmi dokuzda on ikia");
+  bağlamsız `12/29` kesir kalır.
+- Kesirden sonraki ek okunuşa uyar: `1/3'ü` → "üçte biri" (önceden "üçte birü"), `Bütçenin 2/3'ü` → "üçte ikisi"
+  (önceden "üçte ikiü"), `7/24'e` → "yedi yirmi dörde". (#3)
+
+## 0.1.13 — yüzde: Doruk Dumlu'nun düzeltmesi (#2)
+
+0.1.12'deki yüzde kuralı yerine #2'deki daha kapsamlı çözüm kullanılır:
 
 - `dogrula(kaynak, okunus)`: okunuştaki sayıları, ayları, lira ve kuruşu, "yüzde" ve "eksi"yi değere çevirip
   kaynaktaki rakamlarla karşılaştırır (`turkce_normalize/dogrula.py`). LLM ile üretilen okunuşu TTS'e göndermeden
   kontrol etmek ve `normalize()` çıktısını etiketsiz metin üstünde denemek için.
 - Yüzdede noktalı ondalık, düz sayıdaki gibi okunur: `%3.5` → "yüzde üç virgül beş", `%12.75` → "yüzde on iki
-  virgül yetmiş beş" (önceden "yüzde üç.beş", nokta okunuşta kalıyordu). Noktadan sonra üç rakam binlik kalır
-  (`%1.250`).
+  virgül yetmiş beş". Noktadan sonra üç rakam binlik kalır (`%1.250`).
 - Sondaki yüzde işareti okunur: `15%`, `15 %` → "yüzde on beş", `2.5%` → "yüzde iki virgül beş", `10-20%` → "yüzde
-  on ile yirmi", `14%'ü` → "yüzde on dördü" (önceden "on beş%", işaret okunmadan kalıyordu). `5 % 3` dokunulmaz.
+  on ile yirmi" (0.1.12'de aralık okunmuyordu), `14%'ü` → "yüzde on dördü". `5 % 3` dokunulmaz.
+
+## 0.1.12 — numara ve yüzde
+
+[tr-tts-norm-bench](https://github.com/dorukdumlu/tr-tts-norm-bench) ölçümünde kalan altı hata (61/67 → 67/67):
+
+- `numara` sözcüğünden sonraki uzun ya da gruplu numara rakam rakam okunur, gruplar virgülle ayrılır:
+  `Başvuru numaranız 20261114` → "iki sıfır iki altı bir bir bir dört" (önceden "yirmi milyon…"),
+  `Kargo takip numaranız 7340 1129 58` → "yedi üç dört sıfır, bir bir iki dokuz, beş sekiz", `2024-118734`.
+  Beş rakamdan kısa tek sayı değişmez: `Kapı numarası 12` → "on iki".
+- Yüzdede noktalı ondalık: `%3.5` → "yüzde üç virgül beş"; sonda yüzde işareti: `15%` → "yüzde on beş".
 
 ## 0.1.11 — ondalık, noktalı saat aralığı, kod, T.C., SMS
 

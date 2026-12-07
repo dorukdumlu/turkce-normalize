@@ -82,6 +82,33 @@ class Kesirler(unittest.TestCase):
         # Payı paydasından büyük olan kesir sayılmaz
         self.assertEqual(normalize("15/03 tarihinde"), "on beş/üç tarihinde")
 
+    def test_kesir_olmayan_egik_cizgi(self):
+        # issue #3: karar numarası, 7/24 ve son kullanma tarihi kesir okunuyordu
+        self.assertEqual(normalize("2012/3165 sayılı karar"), "iki bin on iki bölü üç bin yüz altmış beş sayılı karar")
+        self.assertEqual(normalize("2019/1 sayılı genelge"), "iki bin on dokuz bölü bir sayılı genelge")
+        self.assertEqual(normalize("100/200"), "yüz bölü iki yüz")
+        self.assertEqual(normalize("7/24 hizmet"), "yedi yirmi dört hizmet")
+        self.assertEqual(normalize("7/24'te açık"), "yedi yirmi dörtte açık")
+        self.assertEqual(normalize("24/7'de"), "yirmi dört yedide")
+        self.assertEqual(normalize("Kartınız 12/29'a kadar geçerli."), "Kartınız on iki yirmi dokuza kadar geçerli.")
+        self.assertEqual(normalize("son kullanma tarihi 11/28"), "son kullanma tarihi on bir yirmi sekiz")
+        self.assertEqual(normalize("12/29 tarihine kadar geçerli"), "on iki yirmi dokuz tarihine kadar geçerli")
+        self.assertEqual(normalize("640/480 çözünürlük"), "altı yüz kırk bölü dört yüz seksen çözünürlük")
+        # bağlam yoksa kesir kalır; payda 10'un kuvvetiyse de
+        self.assertEqual(normalize("12/29"), "yirmi dokuzda on iki")
+        self.assertEqual(normalize("1/16 final"), "on altıda bir final")
+        self.assertEqual(normalize("1/1000"), "binde bir")
+
+    def test_kesir_eki_uyar(self):
+        # ek okunuşun son sözcüğüne uyar ("üçte ikiü", "on ikia" çıkıyordu)
+        self.assertEqual(normalize("1/3'ü"), "üçte biri")
+        self.assertEqual(normalize("1/8'i"), "sekizde biri")
+        # ünlüyle biten okunuştan sonra iyelik eki: "üçte ikisi", "üçte ikiyi" değil
+        self.assertEqual(normalize("Bütçenin 2/3'ü harcandı."), "Bütçenin üçte ikisi harcandı.")
+        self.assertEqual(normalize("Oyların 2/3'ünü aldı."), "Oyların üçte ikisini aldı.")
+        self.assertEqual(normalize("2/5'i"), "beşte ikisi")
+        self.assertEqual(normalize("7/24'e"), "yedi yirmi dörde")
+
 
 class Araliklar(unittest.TestCase):
     def test_kucuk_sayilar(self):
@@ -363,6 +390,24 @@ class ParaEki(unittest.TestCase):
         self.assertEqual(normalize("$2'ye"), "iki dolara")
         self.assertEqual(normalize("5 €'ya"), "beş avroya")
 
+    def test_onde_simge_ve_olcek(self):
+        # birim ölçekten sonra söylenir, virgül ondalıktır (issue #3: "on lira yetmiş kuruş milyon")
+        self.assertEqual(normalize("₺10,7 milyon maliyetle"), "on virgül yedi milyon lira maliyetle")
+        self.assertEqual(normalize("₺5 milyar"), "beş milyar lira")
+        self.assertEqual(normalize("yılda ₺500 milyon tasarruf"), "yılda beş yüz milyon lira tasarruf")
+        self.assertEqual(normalize("₺1.250 milyon"), "bin iki yüz elli milyon lira")
+        self.assertEqual(normalize("₺3 milyar 750 milyon"), "üç milyar yedi yüz elli milyon lira")
+        self.assertEqual(normalize("$1,5 milyar"), "bir virgül beş milyar dolar")
+        self.assertEqual(normalize("$1.5 milyar"), "bir virgül beş milyar dolar")
+        self.assertEqual(normalize("₺10 bin"), "on bin lira")
+        self.assertEqual(normalize("₺5 MİLYON"), "beş MİLYON lira")
+        # ek ölçeğe yazılır, okunuşta birime geçer
+        self.assertEqual(normalize("₺5 milyarlık"), "beş milyar liralık")
+        self.assertEqual(normalize("€2 milyon'a"), "iki milyon avroya")
+        self.assertEqual(normalize("₺5 milyon'dan"), "beş milyon liradan")
+        # ölçeksiz tutar eskisi gibi
+        self.assertEqual(normalize("₺1.250,50"), "bin iki yüz elli lira elli kuruş")
+
     def test_zaten_uyumlu(self):
         self.assertEqual(normalize("3.500 lira'dan"), "üç bin beş yüz liradan")
 
@@ -439,3 +484,37 @@ class SaatVeSifir(unittest.TestCase):
         self.assertEqual(normalize("250 g un"), "iki yüz elli gram un")
         self.assertEqual(normalize("5 mg"), "beş miligram")
         self.assertEqual(normalize("200 ml"), "iki yüz mililitre")
+
+    def test_numara_rakam_rakam(self):
+        # 07.12.2026 tr-tts-norm-bench: uzun numara büyük sayı okunuyordu ("yirmi milyon iki yüz…")
+        self.assertEqual(normalize("Başvuru numaranız 20261114."),
+                         "Başvuru numaranız iki sıfır iki altı bir bir bir dört.")
+        self.assertEqual(normalize("Müşteri numaranız 004512."), "Müşteri numaranız sıfır sıfır dört beş bir iki.")
+        self.assertEqual(normalize("Kargo takip numaranız 7340 1129 58."),
+                         "Kargo takip numaranız yedi üç dört sıfır, bir bir iki dokuz, beş sekiz.")
+        self.assertEqual(normalize("Poliçe numaranız 2024-118734."),
+                         "Poliçe numaranız iki sıfır iki dört, bir bir sekiz yedi üç dört.")
+        # kısa sayılar ve numara sözcüğünden uzak sayılar değişmez
+        self.assertEqual(normalize("Kapı numarası 12"), "Kapı numarası on iki")
+        self.assertEqual(normalize("numarası 2024 yılında verildi"), "numarası iki bin yirmi dört yılında verildi")
+
+    def test_yuzde_noktali_ve_sonda(self):
+        # 07.12.2026: "%3.5" → "yüzde üç.beş", "15%" → "on beş%" okunuyordu
+        self.assertEqual(normalize("Faiz oranı %3.5 olarak güncellendi."), "Faiz oranı yüzde üç virgül beş olarak güncellendi.")
+        self.assertEqual(normalize("%1.25 faiz"), "yüzde bir virgül yirmi beş faiz")
+        self.assertEqual(normalize("%1.250 arttı"), "yüzde bin iki yüz elli arttı")
+        self.assertEqual(normalize("KDV %18."), "katma değer vergisi yüzde on sekiz.")
+        self.assertEqual(normalize("Prim tutarınız 15% arttı."), "Prim tutarınız yüzde on beş arttı.")
+        self.assertEqual(normalize("50%'si bitti"), "yüzde ellisi bitti")
+
+    def test_okunusu_yazili_kisaltmalar(self):
+        # 08.12.2026: COVID "covıd", FIFA "fıfa", BIST "beısete", QR "küre" okunuyordu
+        self.assertEqual(normalize("COVID'e yakalandı."), "kovide yakalandı.")
+        self.assertEqual(normalize("FIFA ve UNICEF açıkladı."), "fifa ve yunisef açıkladı.")
+        self.assertEqual(normalize("BIST 100 yükseldi."), "bist yüz yükseldi.")
+        self.assertEqual(normalize("QR kodu okut."), "kü ar kodu okut.")
+        self.assertEqual(normalize("CEO'yu VIP salonda gördüm."), "si i oyu vi ay pi salonda gördüm.")
+        self.assertEqual(normalize("KAP'a bildirdi."), "kapa bildirdi.")
+        # harf harf ve kelime gibi okunanlar değişmez; büyük harfli cümle kısaltma sayılmaz
+        self.assertEqual(normalize("MEB ve NATO'ya göre"), "meebe ve natoya göre")
+        self.assertEqual(normalize("HABER: POS CİHAZI ARIZALI"), "HABER: POS CİHAZI ARIZALI")

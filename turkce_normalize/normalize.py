@@ -40,75 +40,15 @@ from typing import Optional
 
 from .cografi import cografi_uygula
 from .sayilar import (
-    bulunma_eki, harf_oku, harfleri_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
+    bulunma_eki, ek_ekle, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
     eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
 )
+from .kisaltmalar import BILINEN_KELIMELER, BIRIMLER, KELIME_GIBI_OKUNANLAR, KISALTMALAR, OKUNUSU_YAZILI
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
 from .telaffuz import VARSAYILAN_SOZLUK, TelaffuzSozlugu, telaffuz_uygula
 
 AYLAR = ["", "ocak", "şubat", "mart", "nisan", "mayıs", "haziran",
          "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"]
-
-KISALTMALAR = {
-    "KDV": "katma değer vergisi", "ÖTV": "özel tüketim vergisi",
-    "A.Ş.": "anonim şirketi", "Ltd.": "limited", "Şti.": "şirketi",
-    "Dr.": "doktor", "Prof.": "profesör", "Doç.": "doçent", "Av.": "avukat",
-    "Sn.": "sayın", "No.": "numara", "Tel.": "telefon", "Fax.": "faks",
-    "Mah.": "mahallesi", "Cad.": "caddesi", "Sok.": "sokak", "Apt.": "apartmanı",
-    "vb.": "ve benzeri", "vs.": "vesaire", "vd.": "ve diğerleri", "bkz.": "bakınız",
-    "örn.": "örneğin", "TL": "lira", "USD": "dolar", "EUR": "avro", "GBP": "sterlin",
-    "₺": "lira", "$": "dolar", "€": "avro", "£": "sterlin",  # sayısız simge: "1,5 milyon $"
-    # "te ce" ayrık okununca tanıyıcı "100." yazıyordu; bitişik "tece" "TC" (21.11.2026)
-    "T.C.": "tece", "TCKN": "tece kimlik numarası", "IBAN": "i ban",
-    "M.Ö.": "milattan önce", "M.S.": "milattan sonra", "MÖ": "milattan önce",   # "MS" tek başına başka şey de olur
-}
-
-BIRIMLER = {
-    "km": "kilometre", "cm": "santimetre", "mm": "milimetre",
-    "kg": "kilogram", "gr": "gram", "lt": "litre",
-    "m²": "metrekare", "m2": "metrekare", "m³": "metreküp",
-    "sa.": "saat", "dk.": "dakika", "sn.": "saniye",
-}
-
-#: Büyük harfle yazılıp KELİME gibi okunan kısaltmalar. Harf harf okunmaz,
-#: Türkçe küçük harfe çevrilir ki model de hecelemeye kalkmasın
-#: ("NATO'ya" -> "natoya"). Listeye eklemek serbesttir:
-#:     KELIME_GIBI_OKUNANLAR.add("TEKNOFEST")
-KELIME_GIBI_OKUNANLAR = {
-    # Kurumlar
-    "AFAD", "ASKİ", "BEDAŞ", "BOTAŞ", "BUSKİ", "EGO", "İSKİ", "İŞKUR", "İZSU",
-    "MİT", "ODTÜ", "RTÜK", "SEDAŞ", "TEDAŞ", "TEİAŞ", "TOKİ", "TÜİK", "YÖK",
-    "KOSGEB", "MÜSİAD", "TÜBİTAK", "TÜSİAD", "TÜPRAŞ", "TÜRKSAT",
-    # Savunma sanayii ve şirketler
-    "ASELSAN", "HAVELSAN", "ROKETSAN", "TOGG",
-    # Uluslararası
-    "NATO", "NASA", "OPEC", "FIFA", "UEFA", "UNESCO", "UNICEF",
-    # Diğer
-    "COVID",
-}
-
-#: Tamamı büyük harfle yazıldığında kısaltma SANILMAMASI gereken sıradan
-#: kelimeler (başlık, uyarı, büyük harfli cümle). Kısaltma kuralı yalnızca 2–5
-#: harfli tokenlara baktığı için liste kısa kelimelerden oluşur.
-BILINEN_KELIMELER = {
-    # Bağlaçlar, edatlar, soru ekleri
-    "VE", "VEYA", "İLE", "YA", "DA", "DE", "Kİ", "MI", "Mİ", "MU", "MÜ", "AMA",
-    "FAKAT", "ANCAK", "ÇÜNKÜ", "GİBİ", "İÇİN", "KADAR", "SONRA", "ÖNCE", "HEM",
-    # Zamirler ve sık kelimeler
-    "BU", "ŞU", "BEN", "SEN", "BİZ", "SİZ", "ONLAR", "HER", "HİÇ", "NE", "NASIL",
-    "NEDEN", "NİÇİN", "KİM", "NERDE", "VAR", "YOK", "EVET", "HAYIR", "TAMAM",
-    "ÇOK", "AZ", "EN", "DAHA", "İYİ", "KÖTÜ", "BÜYÜK", "KÜÇÜK", "YENİ", "ESKİ",
-    "İLK", "SON", "ŞİMDİ", "BUGÜN", "YARIN", "DÜN", "SAAT", "GÜN", "AY", "YIL",
-    "HAFTA", "ADET",
-    # Sayılar
-    "BİR", "İKİ", "ÜÇ", "DÖRT", "BEŞ", "ALTI", "YEDİ", "SEKİZ", "DOKUZ", "ON",
-    "YÜZ", "BİN",
-    # Arayüz ve tabela kelimeleri
-    "UYARI", "DİKKAT", "NOT", "HATA", "BİLGİ", "ACİL", "YASAK", "ÖZEL", "GİRİŞ",
-    "ÇIKIŞ", "KAYIT", "ARA", "SİL", "EKLE", "İPTAL", "ONAY", "DUR", "GİT", "GEL",
-    "BAK", "AÇ", "KAPAT", "AÇIK", "BAŞLA", "BİTTİ", "HABER", "FİYAT", "SATIŞ",
-    "KİRA", "SORU", "CEVAP", "ÖRNEK", "KONU", "ÖZET", "SONUÇ", "AMAÇ",
-}
 
 #: Roma rakamı gibi görünen ama sık kullanılan kelime ve kısaltmalar.
 #: "MI." soru ekidir, "CD." bir disktir, 1001 ya da 400 değil.
@@ -359,6 +299,7 @@ _KESIR_KARAKTERI = re.compile(r"(?<![\w.,])(?:(\d+)[ \t]?)?([½¼¾])")
 _KESIR_KARAKTERLERI = {"½": (1, 2), "¼": (1, 4), "¾": (3, 4)}
 # Adreste "No: 5/7" bir kesir değil, kapı numarasıdır ve "beş bölü yedi" okunur.
 _ADRES_ONCESI = re.compile(r"\b(?:no|numara|daire|kapı|blok)\s*[:.]?\s*$", re.IGNORECASE)
+_SKT = re.compile(r"(?:\bskt|son kullanma|geçerlilik)\D{0,10}\x00|\x00\S*\s+(?:tarih\w*\s+)?(?:kadar\s+)?geçerli", re.I)
 
 
 def _kesir_metni(pay: int, payda: int, tam: Optional[str], ekli: bool) -> str:
@@ -379,8 +320,9 @@ def _kesir_oku(e: re.Match) -> str:
     tam, pay, payda, ek = e.group(1), int(e.group(2)), int(e.group(3)), e.group(4) or ""
     if _ADRES_ONCESI.search(_oncesi(e)):
         return (f"{tam} " if tam else "") + f"{sayi_oku(pay)} bölü {sayi_oku(payda)}" + ek
-    if (pay, payda) == (24, 7) and not tam:
-        return "yirmi dört yedi" + ek                # "24/7 açık"
+    numara = any(len(s) == 4 and 1900 <= int(s) <= 2099 for s in e.group(2, 3)) or min(pay, payda) >= 100
+    if not tam and (numara or (pay, payda) in ((24, 7), (7, 24)) or _SKT.search(f"{_oncesi(e)}\x00{_sonrasi(e)}")):
+        return ek_ekle(sayi_oku(pay) + (" bölü " if numara else " ") + sayi_oku(payda), ek)   # "2012/3165", "12/29'a"
     if pay >= payda or payda < 2:
         return e.group(0)                            # "15/03": kesir değil
     if ek and not tam and (pay, payda) == (1, 2):
@@ -388,7 +330,8 @@ def _kesir_oku(e: re.Match) -> str:
     if ek and not tam and (pay, payda) == (1, 4):
         ek = turkce_kucuk(ek).translate(_UYUM_INCE_DUZ)
         return ("çeyreğ" if ek[0] in "aeıioöuü" else "çeyrek") + ek    # "1/4'ü" -> "çeyreği"
-    return _kesir_metni(pay, payda, tam, bool(ek)) + turkce_kucuk(ek)   # "3/4'ü" -> "dörtte üçü"
+    iyelik = "s" if ek[:1] and ek[0] in "ıiuü" and sayi_oku(pay)[-1] in "ıi" else ""   # "2/3'ü" -> "üçte ikisi"
+    return ek_ekle(_kesir_metni(pay, payda, tam, bool(ek)), iyelik + ek)   # "3/4'ü" -> "dörtte üçü"
 
 
 def kesirleri_oku(metin: str) -> str:
@@ -539,8 +482,9 @@ def _ek_ekle(okunus: str, ek: str) -> str:
 
 def _kisaltma_oku(e: re.Match) -> str:
     kelime, ek = e.group(1), turkce_kucuk(e.group(2) or "")
-    if kelime in TEKNIK_KISALTMALAR and not _buyuk_harfli_cumlede(e):
-        return _ek_ekle(TEKNIK_KISALTMALAR[kelime], ek)       # "LLM'ler" -> "elelemler"
+    okunus = TEKNIK_KISALTMALAR.get(kelime) or OKUNUSU_YAZILI.get(kelime)
+    if okunus and not _buyuk_harfli_cumlede(e):
+        return _ek_ekle(okunus, ek)                  # "LLM'ler" -> "elelemler", "COVID'e" -> "kovide"
     if kelime in KELIME_GIBI_OKUNANLAR:
         return turkce_kucuk(kelime) + ek             # "NATO'ya" -> "natoya"
     if (len(kelime) > 5 or kelime in BILINEN_KELIMELER or _YALNIZ_ROMA.match(kelime)
@@ -629,7 +573,7 @@ def normalize(
 
     # 6) Telefon — 0212 555 44 33; kod ve şifre — "kodunuz 668866"
     m = _TELEFON.sub(lambda e: rakamlari_tek_tek(e.group(0)), m)
-    m = _kodlari_oku(m)
+    m = numaralari_oku(_kodlari_oku(m))              # "numaranız 20261114" rakam rakam
 
     # 7) Tarih ve saat. Önce aralıklar: "14:30-15:30" -> "14:30 ile 15:30"
     m = _ZAMAN_ARALIGI.sub(r"\1 ile \2", m)

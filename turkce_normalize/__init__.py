@@ -18,7 +18,7 @@ from .isaretler import (
     isaret_var, isaretleri_ayir, isaretleri_temizle,
 )
 from .normalize import (
-    BILINEN_KELIMELER, BIRIMLER, KELIME_GIBI_OKUNANLAR, KISALTMALAR, ROMA_KARA_LISTE,
+    BILINEN_KELIMELER, BIRIMLER, KELIME_GIBI_OKUNANLAR, KISALTMALAR, OKUNUSU_YAZILI, ROMA_KARA_LISTE,
     araliklari_oku, eposta_ve_adres_oku, kesirleri_oku, kisaltmalari_oku,
     normalize, roma_coz, simgeleri_oku,
 )
@@ -29,7 +29,7 @@ from .sayilar import (
 from .teknik import BIRIM_OKUNUSU, TEKNIK_KISALTMALAR, TEKNIK_TERIMLER, teknik_uygula
 from .telaffuz import CBS_TERIMLERI, VARSAYILAN_SOZLUK, YABANCI_ADLAR, sozluk_birlestir, telaffuz_uygula
 
-__version__ = "0.1.11"
+__version__ = "0.1.15"
 
 __all__ = [
     "normalize",
@@ -46,7 +46,7 @@ __all__ = [
     "cografi_uygula", "telaffuz_uygula", "eposta_ve_adres_oku", "simgeleri_oku",
     "kesirleri_oku", "araliklari_oku", "kisaltmalari_oku", "roma_coz",
     # sözlükler
-    "KISALTMALAR", "BIRIMLER", "KELIME_GIBI_OKUNANLAR", "BILINEN_KELIMELER",
+    "KISALTMALAR", "BIRIMLER", "KELIME_GIBI_OKUNANLAR", "BILINEN_KELIMELER", "OKUNUSU_YAZILI",
     "ROMA_KARA_LISTE", "CBS_TERIMLERI", "YABANCI_ADLAR", "VARSAYILAN_SOZLUK", "sozluk_birlestir",
     # cümle ayırıcı
     "CumleAyirici", "cumleleri_ayir", "cumle_akisi", "cumle_akisi_async",
