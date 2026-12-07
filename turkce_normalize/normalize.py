@@ -40,7 +40,7 @@ from typing import Optional
 
 from .cografi import cografi_uygula
 from .sayilar import (
-    bulunma_eki, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
+    bulunma_eki, ek_ekle, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
     eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
 )
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
@@ -359,6 +359,7 @@ _KESIR_KARAKTERI = re.compile(r"(?<![\w.,])(?:(\d+)[ \t]?)?([½¼¾])")
 _KESIR_KARAKTERLERI = {"½": (1, 2), "¼": (1, 4), "¾": (3, 4)}
 # Adreste "No: 5/7" bir kesir değil, kapı numarasıdır ve "beş bölü yedi" okunur.
 _ADRES_ONCESI = re.compile(r"\b(?:no|numara|daire|kapı|blok)\s*[:.]?\s*$", re.IGNORECASE)
+_SKT = re.compile(r"(?:\bskt|son kullanma|geçerlilik)\D{0,10}\x00|\x00\S*\s+(?:tarih\w*\s+)?(?:kadar\s+)?geçerli", re.I)
 
 
 def _kesir_metni(pay: int, payda: int, tam: Optional[str], ekli: bool) -> str:
@@ -379,8 +380,9 @@ def _kesir_oku(e: re.Match) -> str:
     tam, pay, payda, ek = e.group(1), int(e.group(2)), int(e.group(3)), e.group(4) or ""
     if _ADRES_ONCESI.search(_oncesi(e)):
         return (f"{tam} " if tam else "") + f"{sayi_oku(pay)} bölü {sayi_oku(payda)}" + ek
-    if (pay, payda) == (24, 7) and not tam:
-        return "yirmi dört yedi" + ek                # "24/7 açık"
+    numara = any(len(s) == 4 and 1900 <= int(s) <= 2099 for s in e.group(2, 3)) or min(pay, payda) >= 100
+    if not tam and (numara or (pay, payda) in ((24, 7), (7, 24)) or _SKT.search(f"{_oncesi(e)}\x00{_sonrasi(e)}")):
+        return ek_ekle(sayi_oku(pay) + (" bölü " if numara else " ") + sayi_oku(payda), ek)   # "2012/3165", "12/29'a"
     if pay >= payda or payda < 2:
         return e.group(0)                            # "15/03": kesir değil
     if ek and not tam and (pay, payda) == (1, 2):
@@ -388,7 +390,8 @@ def _kesir_oku(e: re.Match) -> str:
     if ek and not tam and (pay, payda) == (1, 4):
         ek = turkce_kucuk(ek).translate(_UYUM_INCE_DUZ)
         return ("çeyreğ" if ek[0] in "aeıioöuü" else "çeyrek") + ek    # "1/4'ü" -> "çeyreği"
-    return _kesir_metni(pay, payda, tam, bool(ek)) + turkce_kucuk(ek)   # "3/4'ü" -> "dörtte üçü"
+    iyelik = "s" if ek[:1] and ek[0] in "ıiuü" and sayi_oku(pay)[-1] in "ıi" else ""   # "2/3'ü" -> "üçte ikisi"
+    return ek_ekle(_kesir_metni(pay, payda, tam, bool(ek)), iyelik + ek)   # "3/4'ü" -> "dörtte üçü"
 
 
 def kesirleri_oku(metin: str) -> str:

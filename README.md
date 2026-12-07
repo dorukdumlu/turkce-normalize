@@ -190,8 +190,14 @@ olarak okunur:
   ç, f, h, k, p, s, ş, t'den sonra **te/ta**, diğerlerinde **de/da**.
 - Tam sayılı kesir: `2 1/2` → iki buçuk, `3 3/4` → üç tam dörtte üç; `½ ¼ ¾`
   karakterleri de okunur.
-- Yalnızca **bayağı kesirler** (pay < payda) okunur; `15/03` dokunulmaz. `24/7` → yirmi dört yedi.
-- Ekli kesir: `1/2'si` → yarısı, `1/4'ü` → çeyreği, `3/4'ü` → dörtte üçü.
+- Yalnızca **bayağı kesirler** (pay < payda) okunur; `15/03` dokunulmaz. `24/7` → yirmi dört yedi, `7/24` → yedi yirmi
+  dört.
+- Kesir sayılmayanlar "bölü" okunur: bir yanı 1900–2099 arası dört haneli sayı olan (`2012/3165 sayılı` → iki bin on iki
+  bölü üç bin yüz altmış beş) ya da iki yanı da 100 ve üstü olan (`640/480` → altı yüz kırk bölü dört yüz seksen).
+  `1/1000` → binde bir, `2/128` → yüz yirmi sekizde iki.
+- Son kullanma tarihi iki sayı okunur: `SKT: 12/29`, `12/29'a kadar geçerli` → on iki yirmi dokuz(a); bağlamsız `12/29`
+  kesirdir.
+- Ekli kesir: `1/2'si` → yarısı, `1/4'ü` → çeyreği, `3/4'ü` → dörtte üçü, `2/3'ü` → üçte ikisi.
 - Tarih (`15/03/2026`) ve ölçek (`1/25.000`, `1:1000`) kuralları önce çalışır.
 - Adreste kapı numarası: `No: 5/7` → No: beş bölü yedi.
 
