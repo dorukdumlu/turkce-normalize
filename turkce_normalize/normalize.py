@@ -40,7 +40,7 @@ from typing import Optional
 
 from .cografi import cografi_uygula
 from .sayilar import (
-    bulunma_eki, harf_oku, harfleri_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
+    bulunma_eki, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku, sondaki_yuzdeyi_one_al,
     eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
 )
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
@@ -441,7 +441,7 @@ def araliklari_oku(metin: str) -> str:
 
 _UNLU = "aeıioöuü"
 # Sayı: binlik gruplu ya da düz; "[\d.]+" cümle sonu noktasını da yutuyordu ("%18." → nokta kayboluyordu)
-_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?", _A)
+_YUZDE = re.compile(r"%\s?(\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(\d+)|\.(\d{1,2})(?!\d))?", _A)   # "%3.5" de
 _SOZLUK_DESENLERI = [
     (re.compile(r"(?<![^\W_])" + re.escape(kisa) + r"(?![^\W_])"), sozluk[kisa])
     for sozluk in (KISALTMALAR, BIRIMLER)
@@ -450,7 +450,7 @@ _SOZLUK_DESENLERI = [
 
 
 def _yuzde_oku(e: re.Match) -> str:
-    tam, kesir = e.group(1), e.group(2)
+    tam, kesir = e.group(1), e.group(2) or e.group(3)
     return "yüzde " + (ondalik_oku(sayiyi_coz(tam), kesir) if kesir else sayi_oku(sayiyi_coz(tam)))
 
 
@@ -626,7 +626,7 @@ def normalize(
 
     # 6) Telefon — 0212 555 44 33; kod ve şifre — "kodunuz 668866"
     m = _TELEFON.sub(lambda e: rakamlari_tek_tek(e.group(0)), m)
-    m = _kodlari_oku(m)
+    m = sondaki_yuzdeyi_one_al(numaralari_oku(_kodlari_oku(m)))   # "numaranız 20261114", "15%"
 
     # 7) Tarih ve saat. Önce aralıklar: "14:30-15:30" -> "14:30 ile 15:30"
     m = _ZAMAN_ARALIGI.sub(r"\1 ile \2", m)

@@ -329,3 +329,30 @@ def para_oku(metin: str) -> str:
     "25 €" -> "yirmi beş avro", "10,5 GBP" -> "on sterlin elli peni"."""
     m = _PARA_ARDINDA.sub(lambda e: tutar_oku(e.group(1), e.group(2) or "", e.group(3), e.group(4) or ""), metin)
     return _PARA_ONUNDE.sub(_onunde_oku, m)
+
+
+# Numara rakam rakam (07.12.2026, tr-tts-norm-bench): "Başvuru numaranız 20261114" büyük sayı ("yirmi milyon…") okunuyordu.
+# "numara" sözcüğünden hemen sonra gelen ve en az 5 rakamlı ya da boşluk/tireyle gruplu dizi; gruplar virgülle ayrılır
+# ("7340 1129 58" → "yedi üç dört sıfır, bir bir iki dokuz, beş sekiz"). Kapı ve daire numarası gibi kısa sayılar değişmez.
+_NUMARA = re.compile(r"\b(numara(?:sı|nız|nızı|mız|mızı|yı|m|n|)\s*:?\s+)(\d+(?:[ \t]?[-–][ \t]?\d+|[ \t]\d+)*)(?![\d.,]\d|\d)",
+                     re.IGNORECASE)
+
+
+def _numara_oku(e: re.Match) -> str:
+    gruplar = re.findall(r"\d+", e.group(2))
+    if len(gruplar) == 1 and len(gruplar[0]) < 5:
+        return e.group(0)
+    return e.group(1) + ", ".join(rakamlari_tek_tek(g) for g in gruplar)
+
+
+def numaralari_oku(metin: str) -> str:
+    """"Müşteri numaranız 004512" -> "Müşteri numaranız sıfır sıfır dört beş bir iki"."""
+    return _NUMARA.sub(_numara_oku, metin)
+
+
+# Sonda yüzde işareti (İngilizce usulü): "15%" → "%15" (07.12.2026: "on beş%" okunuyordu).
+_SONDA_YUZDE = re.compile(r"(?<![\w.,%])(\d+(?:[.,]\d+)?)[ \t]?%(?![\w%])")
+
+
+def sondaki_yuzdeyi_one_al(metin: str) -> str:
+    return _SONDA_YUZDE.sub(r"%\1", metin)

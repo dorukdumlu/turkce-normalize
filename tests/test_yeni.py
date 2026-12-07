@@ -424,3 +424,25 @@ class SaatVeSifir(unittest.TestCase):
         self.assertEqual(normalize("250 g un"), "iki yüz elli gram un")
         self.assertEqual(normalize("5 mg"), "beş miligram")
         self.assertEqual(normalize("200 ml"), "iki yüz mililitre")
+
+    def test_numara_rakam_rakam(self):
+        # 07.12.2026 tr-tts-norm-bench: uzun numara büyük sayı okunuyordu ("yirmi milyon iki yüz…")
+        self.assertEqual(normalize("Başvuru numaranız 20261114."),
+                         "Başvuru numaranız iki sıfır iki altı bir bir bir dört.")
+        self.assertEqual(normalize("Müşteri numaranız 004512."), "Müşteri numaranız sıfır sıfır dört beş bir iki.")
+        self.assertEqual(normalize("Kargo takip numaranız 7340 1129 58."),
+                         "Kargo takip numaranız yedi üç dört sıfır, bir bir iki dokuz, beş sekiz.")
+        self.assertEqual(normalize("Poliçe numaranız 2024-118734."),
+                         "Poliçe numaranız iki sıfır iki dört, bir bir sekiz yedi üç dört.")
+        # kısa sayılar ve numara sözcüğünden uzak sayılar değişmez
+        self.assertEqual(normalize("Kapı numarası 12"), "Kapı numarası on iki")
+        self.assertEqual(normalize("numarası 2024 yılında verildi"), "numarası iki bin yirmi dört yılında verildi")
+
+    def test_yuzde_noktali_ve_sonda(self):
+        # 07.12.2026: "%3.5" → "yüzde üç.beş", "15%" → "on beş%" okunuyordu
+        self.assertEqual(normalize("Faiz oranı %3.5 olarak güncellendi."), "Faiz oranı yüzde üç virgül beş olarak güncellendi.")
+        self.assertEqual(normalize("%1.25 faiz"), "yüzde bir virgül yirmi beş faiz")
+        self.assertEqual(normalize("%1.250 arttı"), "yüzde bin iki yüz elli arttı")
+        self.assertEqual(normalize("KDV %18."), "katma değer vergisi yüzde on sekiz.")
+        self.assertEqual(normalize("Prim tutarınız 15% arttı."), "Prim tutarınız yüzde on beş arttı.")
+        self.assertEqual(normalize("50%'si bitti"), "yüzde ellisi bitti")
