@@ -506,3 +506,15 @@ class SaatVeSifir(unittest.TestCase):
         self.assertEqual(normalize("KDV %18."), "katma değer vergisi yüzde on sekiz.")
         self.assertEqual(normalize("Prim tutarınız 15% arttı."), "Prim tutarınız yüzde on beş arttı.")
         self.assertEqual(normalize("50%'si bitti"), "yüzde ellisi bitti")
+
+    def test_okunusu_yazili_kisaltmalar(self):
+        # 08.12.2026: COVID "covıd", FIFA "fıfa", BIST "beısete", QR "küre" okunuyordu
+        self.assertEqual(normalize("COVID'e yakalandı."), "kovide yakalandı.")
+        self.assertEqual(normalize("FIFA ve UNICEF açıkladı."), "fifa ve yunisef açıkladı.")
+        self.assertEqual(normalize("BIST 100 yükseldi."), "bist yüz yükseldi.")
+        self.assertEqual(normalize("QR kodu okut."), "kü ar kodu okut.")
+        self.assertEqual(normalize("CEO'yu VIP salonda gördüm."), "si i oyu vi ay pi salonda gördüm.")
+        self.assertEqual(normalize("KAP'a bildirdi."), "kapa bildirdi.")
+        # harf harf ve kelime gibi okunanlar değişmez; büyük harfli cümle kısaltma sayılmaz
+        self.assertEqual(normalize("MEB ve NATO'ya göre"), "meebe ve natoya göre")
+        self.assertEqual(normalize("HABER: POS CİHAZI ARIZALI"), "HABER: POS CİHAZI ARIZALI")

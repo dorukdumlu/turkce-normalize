@@ -228,8 +228,12 @@ olarak okunur:
 - Kelime gibi okunan kısaltmalar (`KELIME_GIBI_OKUNANLAR`) harf harf okunmaz,
   modelin hecelememesi için küçük harfe çevrilir: NATO, NASA, AFAD, TOKİ,
   BOTAŞ, TEDAŞ, İSKİ, ASKİ, ODTÜ, YÖK, TÜİK, İŞKUR, MİT, ASELSAN, TÜBİTAK,
-  HAVELSAN, ROKETSAN, KOSGEB, UNESCO, UNICEF … `ÖSYM`, `SGK`, `İETT`, `PTT`
+  HAVELSAN, ROKETSAN, KOSGEB … `ÖSYM`, `SGK`, `İETT`, `PTT`
   harf harf okunur.
+- Ne harf harf ne de Türkçe kelime gibi doğru çıkanların okunuşu açıkça yazılıdır
+  (`OKUNUSU_YAZILI`): COVID → kovid, FIFA → fifa, UNICEF → yunisef, BIST → bist,
+  QR → kü ar, CEO → si i o, CNN → si en en, MR → emar. Ek okunuşa uyar: `COVID'e` → kovide.
+  Bağlama göre anlamı değişenler (MS, BT) bilerek listede yok.
 - Büyük harfle yazılmış sıradan kelimeler (`UYARI`, `VE`, `MI` …,
   `BILINEN_KELIMELER`) ve bunların komşusu olan büyük harfli kelimeler
   (`GELDİ MI`) kısaltma sayılmaz. 6+ harfli tokenlar ve yalnızca I/V/X'ten
@@ -318,6 +322,7 @@ içinde `normalizasyon_sinavi` olarak başka sistemlerin ölçülmesi için de y
 | Dosya | İçerik |
 |---|---|
 | `turkce_normalize/normalize.py` | `normalize()` ve kural sırası; kısaltma, birim, Roma rakamı, kesir, aralık, simge, e-posta/adres kuralları |
+| `turkce_normalize/kisaltmalar.py` | kısaltma tabloları: açılımlar, birimler, kelime gibi okunanlar, okunuşu yazılı olanlar, kısaltma sayılmayan kelimeler |
 | `turkce_normalize/sayilar.py` | sayı, sıra sayısı, ondalık okuma; harf adları, bulunma eki, Türkçe büyük/küçük harf |
 | `turkce_normalize/cografi.py` | koordinat, ölçek, pafta, EPSG/UTM, alan birimleri |
 | `turkce_normalize/telaffuz.py` | gömülü CBS/yazılım telaffuz sözlüğü, yabancı adlar, `sozluk_birlestir` |

@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 0.1.15 — yabancı ve sık kısaltmaların okunuşu
+
+- Okunuşu ne harf harf ne de Türkçe kelime gibi doğru çıkan kısaltmalar için açık okunuş tablosu
+  (`OKUNUSU_YAZILI`): `COVID` → "kovid" (önceden "covıd"), `FIFA` → "fifa" ("fıfa"), `UNICEF` → "yunisef"
+  ("unıcef"), `AIDS` → "eyds" ("aıds"), `BIST` → "bist" ("beısete"), `KAP` → "kap" ("kaape"), `QR` → "kü ar"
+  ("küre"), `SIM` → "sim", `POS` → "pos", `CEO` → "si i o", `VIP` → "vi ay pi", `CNN` → "si en en", `BBC` → "bi bi
+  si", `IMF` → "ay em ef", `OECD` → "o e ce de", `OPEC` → "opek", `WHO` → "dabılyu eyç o", `MR` → "emar", `AA` → "a
+  a", `İHA` → "iha". Ek okunuşa uyar (`COVID'e` → "kovide"); büyük harfli cümlede (`HABER: POS CİHAZI`) dokunulmaz.
+  Liste, Zemberek kısaltma sözlüğünden süzülen kategorilerle (kurum, medya, ekonomi, sağlık, teknoloji) denendi.
+- Kısaltma tabloları `normalize.py`'den `kisaltmalar.py`'ye taşındı (700 satır sınırı); eski içe aktarmalar çalışır.
+
 ## 0.1.14 — ölçekli tutar ve eğik çizgi: Doruk Dumlu (#5, #6)
 
 - Önünde para simgesi, ardında ölçek olan tutar ölçekle birlikte okunur, birim sona geçer: `₺10,7 milyon` → "on
