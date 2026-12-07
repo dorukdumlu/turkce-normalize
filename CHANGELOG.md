@@ -2,6 +2,10 @@
 
 ## Yayımlanmamış
 
+- Önünde para simgesi, ardında ölçek olan tutar ölçekle birlikte okunur, birim sona geçer: `₺10,7 milyon` → "on
+  virgül yedi milyon lira" (önceden "on lira yetmiş kuruş milyon"), `₺5 milyar` → "beş milyar lira" (önceden "beş
+  lira milyar"), `$1,5 milyar` → "bir virgül beş milyar dolar", `₺5 milyarlık` → "beş milyar liralık". Ardından
+  bir sayı daha gelen tutar (`₺10 bin 500`) eskisi gibi okunur. (#3)
 - Yüzdede noktalı ondalık, düz sayıdaki gibi okunur: `%3.5` → "yüzde üç virgül beş", `%12.75` → "yüzde on iki
   virgül yetmiş beş" (önceden "yüzde üç.beş", nokta okunuşta kalıyordu). Noktadan sonra üç rakam binlik kalır
   (`%1.250`).

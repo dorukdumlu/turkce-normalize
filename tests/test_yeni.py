@@ -363,6 +363,24 @@ class ParaEki(unittest.TestCase):
         self.assertEqual(normalize("$2'ye"), "iki dolara")
         self.assertEqual(normalize("5 €'ya"), "beş avroya")
 
+    def test_onde_simge_ve_olcek(self):
+        # birim ölçekten sonra söylenir, virgül ondalıktır (issue #3: "on lira yetmiş kuruş milyon")
+        self.assertEqual(normalize("₺10,7 milyon maliyetle"), "on virgül yedi milyon lira maliyetle")
+        self.assertEqual(normalize("₺5 milyar"), "beş milyar lira")
+        self.assertEqual(normalize("yılda ₺500 milyon tasarruf"), "yılda beş yüz milyon lira tasarruf")
+        self.assertEqual(normalize("₺1.250 milyon"), "bin iki yüz elli milyon lira")
+        self.assertEqual(normalize("₺3 milyar 750 milyon"), "üç milyar yedi yüz elli milyon lira")
+        self.assertEqual(normalize("$1,5 milyar"), "bir virgül beş milyar dolar")
+        self.assertEqual(normalize("$1.5 milyar"), "bir virgül beş milyar dolar")
+        self.assertEqual(normalize("₺10 bin"), "on bin lira")
+        self.assertEqual(normalize("₺5 MİLYON"), "beş MİLYON lira")
+        # ek ölçeğe yazılır, okunuşta birime geçer
+        self.assertEqual(normalize("₺5 milyarlık"), "beş milyar liralık")
+        self.assertEqual(normalize("€2 milyon'a"), "iki milyon avroya")
+        self.assertEqual(normalize("₺5 milyon'dan"), "beş milyon liradan")
+        # ölçeksiz tutar eskisi gibi
+        self.assertEqual(normalize("₺1.250,50"), "bin iki yüz elli lira elli kuruş")
+
     def test_zaten_uyumlu(self):
         self.assertEqual(normalize("3.500 lira'dan"), "üç bin beş yüz liradan")
 

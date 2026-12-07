@@ -291,6 +291,12 @@ _PARA_ARDINDA = re.compile(r"\b([\d.]+?)(?:,(\d{1,2}))?\s?(₺|[$€£]|(?:TL|US
 # Önünde simge: "$100", "€1.250,50", "$2,450.75" (İngilizce yazım), "£5'a"
 _PARA_ONUNDE = re.compile(r"(?<![\w$€£₺])([$€£₺])\s?(\d(?:[\d.,]*\d)?)" + _PARA_EKI)
 _INGILIZCE_TUTAR = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?")
+# Önünde simge, ardında ölçek: "₺10,7 milyon", "$1,5 milyar", "₺3 milyar 750 milyon", "₺5 milyarlık". Birim ölçekten
+# sonra söylenir; virgül ondalıktır, kuruş değil. Ardından bir sayı daha gelirse ("₺10 bin 500") dokunulmaz.
+_OLCEK = r"(?i:bin|milyon|milyar|trilyon)"
+_PARA_ONUNDE_OLCEKLI = re.compile(
+    r"(?<![\w$€£₺])([$€£₺])\s?(\d(?:[\d.,]*\d)?\s+" + _OLCEK + r"(?:\s+\d(?:[\d.,]*\d)?\s+" + _OLCEK + r")*)"
+    r"(?:['’]?([a-zçğıöşü]+))?(?!\w|\s+\d)")
 
 
 def tutar_oku(tam: str, kurus: str, birim: str, ek: str = "") -> str:
@@ -328,4 +334,7 @@ def para_oku(metin: str) -> str:
     """Tutarları okur: "1.250,50 ₺" -> "bin iki yüz elli lira elli kuruş", "$100'den" -> "yüz dolardan",
     "25 €" -> "yirmi beş avro", "10,5 GBP" -> "on sterlin elli peni"."""
     m = _PARA_ARDINDA.sub(lambda e: tutar_oku(e.group(1), e.group(2) or "", e.group(3), e.group(4) or ""), metin)
+    # "₺10,7 milyon" -> "10,7 milyon lira"; sayıyı sonra ondalık ya da tam sayı kuralı okur.
+    m = _PARA_ONUNDE_OLCEKLI.sub(lambda e: f"{e.group(2)} {ek_ekle(PARA_BIRIMLERI[e.group(1)][0], e.group(3) or '')}",
+                                 m)
     return _PARA_ONUNDE.sub(_onunde_oku, m)
