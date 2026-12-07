@@ -33,6 +33,22 @@ class AyniDegerler(unittest.TestCase):
             ("Sonu 4521 ile biten kartınız.", "Sonu dört beş iki bir ile biten kartınız."),
             ("Görüşmeniz 10:15'te.", "Görüşmeniz on on beşte."),
             ("₺500 milyon tasarruf", "beş yüz milyon lira tasarruf"),
+            # PR #4'teki inceleme: tr-tts-norm-bench'in kabul ettiği okunuşlar
+            ("Başvurunuz 2026-11-14 tarihinde alındı.",
+             "Başvurunuz on dört kasım iki bin yirmi altı tarihinde alındı."),
+            ("Prim tutarınız 15% arttı.", "Prim tutarınız yüzde on beş arttı."),
+            ("Toplam borcunuz 2450.75 TL.", "Toplam borcunuz iki bin dört yüz elli lira yetmiş beş kuruş."),
+            ("Faiz oranı %3,49 olarak güncellendi.", "Faiz oranı yüzde üç virgül dört dokuz olarak güncellendi."),
+            ("Dolar kuru 34,75 seviyesinde.", "Dolar kuru otuz dört virgül yedi beş seviyesinde."),
+            ("Komisyon oranı % 0,25.", "Komisyon oranı yüzde sıfır virgül iki beş."),
+            ("Faiz oranı %3.5 olarak güncellendi.", "Faiz oranı yüzde üç nokta beş olarak güncellendi."),
+            ("Ortalama bekleme süresi 1.5 dakika.", "Ortalama bekleme süresi bir buçuk dakika."),
+            ("Kartınızın son dört hanesi 0042.", "Kartınızın son dört hanesi sıfır sıfır kırk iki."),
+            ("Ekstreniz 05 Şubat'ta kesilecek.", "Ekstreniz beş şubatta kesilecek."),
+            ("Bu noktada 3 TL ödendi.", "Bu noktada üç lira ödendi."),
+            ("±0,5 mm", "artı eksi sıfır virgül beş milimetre"),
+            ("532 123", "beş yüz otuz iki yüz yirmi üç"),
+            ("532 123", "beş yüz otuz iki, yüz yirmi üç"),
         ]
         for kaynak, okunus in ornekler:
             with self.subTest(kaynak=kaynak, okunus=okunus):
@@ -60,6 +76,21 @@ class FarkliDeger(unittest.TestCase):
             ("2012/3165 sayılı", "üç bin yüz altmış beşte iki bin on iki sayılı"),
             ("7/24 hizmet", "yirmi dörtte yedi hizmet"),
             ("3.250,00 TRY", "üç bin iki yüz elli virgül sıfır tereye"),
+            # nokta binlik sayılıp gruplar birleşiyordu (PR #4'teki inceleme ve bench'teki sistem çıktıları)
+            ("Toplam borcunuz 2450.75 TL.", "Toplam borcunuz iki yüz kırk beş bin yetmiş beş lira."),
+            ("Toplam borcunuz 2450.75 TL.", "Toplam borcunuz iki bin dört yüz elli yetmiş beş lira."),
+            ("Doğum tarihiniz 14.03.1988 mi?",
+             "Doğum tarihiniz on dört milyon otuz bir bin dokuz yüz seksen sekiz mi?"),
+            ("Sizi saat 14.45'te arayacağız.", "Sizi saat bin dört yüz kırk beşte arayacağız."),
+            ("Faiz oranı %3.5.", "Faiz oranı yüzde otuz beş."),
+            ("Ortalama bekleme süresi 1.5 dakika.", "Ortalama bekleme süresi on beş dakika."),
+            # baştaki sıfırlar düşüyordu
+            ("Kartınızın son dört hanesi 0042.", "Kartınızın son dört hanesi kırk iki."),
+            ("Dahili numaramız 007.", "Dahili numaramız yedi."),
+            ("Tutar 3,05 TL.", "Tutar üç virgül beş lira."),
+            # okunuşta rakam kaldı
+            ("Doğum tarihiniz 14.03.1988 mi?", "Doğum tarihiniz 14.03.1988 mi?"),
+            ("Toplantı 16:30'da.", "Toplantı on altı 30'da."),
         ]
         for kaynak, okunus in ornekler:
             with self.subTest(kaynak=kaynak, okunus=okunus):
@@ -90,6 +121,11 @@ class NormalizeCiktisi(unittest.TestCase):
             "Abdülhamit 1876-1909 arasında hüküm sürdü.",
             "3-5 kişilik ekip -5 derecede çalıştı.",
             "Doğrulama kodunuz 668866",
+            # tr-tts-norm-bench'te reddediliyordu
+            "Başvurunuz 2026-11-14 tarihinde alındı.",
+            "Prim tutarınız 15% arttı.",
+            "Toplam borcunuz 2450.75 TL.",
+            "Sizi +90 532 123 45 67 numarasından arayacağız.",
         ]:
             with self.subTest(kaynak=kaynak):
                 self.assertTrue(dogrula(kaynak, normalize(kaynak)))
@@ -108,9 +144,16 @@ class BilinenSinirlar(unittest.TestCase):
         self.assertTrue(dogrula("Ona 3.250 TL ödendi.", "Ona üç bin iki yüz elli lira ödendi."))
         self.assertFalse(dogrula("Ona 3.250 TL ödendi.", "Kendisine üç bin iki yüz elli lira ödendi."))
 
-    def test_bosluk_sayilari_ayirmaz(self):
-        self.assertFalse(dogrula("532 123", "beş yüz otuz iki yüz yirmi üç"))
-        self.assertTrue(dogrula("532 123", "beş yüz otuz iki, yüz yirmi üç"))
+    def test_yuz_iki_turlu_sayilir(self):
+        self.assertEqual(degerler("beş yüz otuz iki yüz yirmi üç"), "530_223")
+        self.assertEqual(degerler("beş yüz otuz iki yüz yirmi üç", secimler=1), "532_123")
+        self.assertTrue(dogrula("530 223", "beş yüz otuz iki yüz yirmi üç"))
+
+    def test_uslup_denetlenmez(self):
+        self.assertTrue(dogrula("Kredinizin 3. taksiti", "Kredinizin üç. taksiti"))
+        self.assertTrue(
+            dogrula("Kargo numaranız 7340 1129", "Kargo numaranız yedi bin üç yüz kırk, bin yüz yirmi dokuz")
+        )
 
     def test_kesir_ve_roma_rakami_okunmaz(self):
         self.assertFalse(dogrula("3/4 su bardağı", "dörtte üç su bardağı"))
