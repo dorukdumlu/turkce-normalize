@@ -47,6 +47,7 @@ class AyniDegerler(unittest.TestCase):
             ("Ekstreniz 05 Şubat'ta kesilecek.", "Ekstreniz beş şubatta kesilecek."),
             ("Bu noktada 3 TL ödendi.", "Bu noktada üç lira ödendi."),
             ("±0,5 mm", "artı eksi sıfır virgül beş milimetre"),
+            ("Kart ve/veya hesap 250 TL.", "Kart ve/veya hesap iki yüz elli lira."),
             ("532 123", "beş yüz otuz iki yüz yirmi üç"),
             ("532 123", "beş yüz otuz iki, yüz yirmi üç"),
         ]
@@ -91,6 +92,9 @@ class FarkliDeger(unittest.TestCase):
             # okunuşta rakam kaldı
             ("Doğum tarihiniz 14.03.1988 mi?", "Doğum tarihiniz 14.03.1988 mi?"),
             ("Toplantı 16:30'da.", "Toplantı on altı 30'da."),
+            # okunuşta simge kaldı
+            ("Size %15 indirim tanımlandı.", "Size %on beş indirim tanımlandı."),
+            ("Bakiyeniz 250 TL.", "Bakiyeniz iki yüz elli ₺."),
         ]
         for kaynak, okunus in ornekler:
             with self.subTest(kaynak=kaynak, okunus=okunus):

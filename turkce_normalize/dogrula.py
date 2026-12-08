@@ -31,8 +31,8 @@ izin verdiği okunuşlardan biriyse okunuş tutar:
 
 Bir tutar tek sayı olarak söylenmelidir: "3.250", "1.250,50", "250 TL", "%15", "3 bin". "üç iki yüz elli lira" (3 ve
 250) "3.250 TL" ile tutmaz. Tarihin ve saatin parçaları ("05.02.2027", "10:15") ayrı sayılardır; birleştirilemezler
-("14.03.1988" "on dört milyon otuz bir bin..." değildir). Okunuşta rakam kalırsa okunuş tutmaz: o sayı
-seslendirilmemiştir.
+("14.03.1988" "on dört milyon otuz bir bin..." değildir). Okunuşta rakam, "%" ya da para simgesi kalırsa okunuş
+tutmaz: nasıl seslendirileceği TTS'e kalmıştır ("%on beş", "iki yüz elli ₺").
 
 Değerlere bakar, kelime seçimine bakmaz: "bir bin beş yüz" "1.500" ile tutar; İngilizce sayı kelimeleri okunmaz;
 "kurus" "kuruş" değildir.
@@ -56,7 +56,8 @@ Bilinen sınırlar:
   ikisi aynı duyulur. En çok sekiz böyle "yüz"ün iki okunuşu denenir.
 - Okunuşun üslubuna bakmaz, değerlere bakar: sıra sayısı yerine asıl sayı ("3. taksit" → "üç taksit"), bir kodun
   başka gruplanışı ("7340 1129" → "yedi bin üç yüz kırk, bin yüz yirmi dokuz"), ISO tarihin yıl başta okunması ve
-  okunuşta kalan "%" ya da "/" işareti kabul edilir. Bunlarda bütün rakamlar sırasıyla söylenmiştir.
+  sayılar arasında kalan "/" ("beş/on iki"; ``normalize()`` "15/03"ü böyle okur) kabul edilir. Bunlarda bütün
+  rakamlar sırasıyla söylenmiştir.
 
 Bağımlılığı yoktur.
 """
@@ -478,10 +479,10 @@ def degerler(okunus: str, secimler: int = 0) -> str:
 
 def dogrula(kaynak: str, okunus: str) -> bool:
     """Okunuş, kaynak metnin sayılarını (her tutarı tek sayı olarak) söylüyor mu? Rakam kalan okunuş tutmaz."""
-    if re.search(r"\d", okunus):
+    if re.search(r"[\d%₺$€£]", okunus):
         return False
-    desen = re.compile(_yuru(_parcalar(kaynak), soylenen=False))
     parcalar, sayac = _parcalar(okunus), []
+    desen = re.compile(_yuru(_parcalar(kaynak), soylenen=False))
     if desen.fullmatch(_yuru(parcalar, soylenen=True, sayac=sayac)):
         return True
     return any(
