@@ -154,6 +154,14 @@ if not dogrula(metin, okunus):
 Bilinen sınırları (yabancı para birimlerinin alt birimleri, gruplanabilen düz rakam dizileri, kesirler ve Roma
 rakamları) `turkce_normalize/dogrula.py` dosyasının başında yazılı.
 
+Ölçüm: [tr-tts-norm-bench](https://github.com/dorukdumlu/tr-tts-norm-bench) üzerinde bench'in kabul ettiği
+111 okunuşun hiçbiri reddedilmez; yedi sistemin sayıları yanlış 146 çıktısından 31'i kabul edilir (hepsinde
+rakamlar sırasıyla söylenmiş, yanlış olan üslup). Yeniden üretmek için:
+
+```
+python araclar/dogrula_olcu.py --bench ../tr-tts-norm-bench --sinav ../turkce-tts-sinav
+```
+
 ## Desteklenen gösterimler
 
 | Gösterim | Örnek | Okunuş |
@@ -352,6 +360,7 @@ içinde `normalizasyon_sinavi` olarak başka sistemlerin ölçülmesi için de y
 | `turkce_normalize/isaretler.py` | `[dur]` duraklama işaretleri |
 | `turkce_normalize/dogrula.py` | `dogrula()`: okunuştaki değerleri kaynaktaki rakamlarla karşılaştırma |
 | `turkce_normalize/__main__.py` | komut satırı |
+| `araclar/dogrula_olcu.py` | `dogrula()` ölçümü: tr-tts-norm-bench ve turkce-tts-sinav |
 | `tests/` | `test_parite.py`, `test_yeni.py`, `test_belge.py`, `test_dogrula.py` |
 
 ## Kardeş projeler
