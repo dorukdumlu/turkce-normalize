@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Son kullanma tarihinde başı sıfırlı ay ve dört haneli yıl: `SKT: 03/27`, `03/27'ye kadar geçerli` → "üç yirmi
+  yedi(ye)" (önceden "sıfır üç/yirmi yedi"), `SKT: 12/2027` → "aralık iki bin yirmi yedi" (önceden "on iki bölü iki bin
+  yirmi yedi"), `SKT: 1/2030` → "ocak iki bin otuz" (önceden ölçek sanılıp "iki bin otuzda bir"), `SKT:03/27`
+  boşluksuz da yakalanır. Bağlamsız `03/27` eskisi gibi.
+
 ## 0.1.15 — yabancı ve sık kısaltmaların okunuşu
 
 - Okunuşu ne harf harf ne de Türkçe kelime gibi doğru çıkan kısaltmalar için açık okunuş tablosu

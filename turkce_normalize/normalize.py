@@ -300,6 +300,21 @@ _KESIR_KARAKTERLERI = {"½": (1, 2), "¼": (1, 4), "¾": (3, 4)}
 # Adreste "No: 5/7" bir kesir değil, kapı numarasıdır ve "beş bölü yedi" okunur.
 _ADRES_ONCESI = re.compile(r"\b(?:no|numara|daire|kapı|blok)\s*[:.]?\s*$", re.IGNORECASE)
 _SKT = re.compile(r"(?:\bskt|son kullanma|geçerlilik)\D{0,10}\x00|\x00\S*\s+(?:tarih\w*\s+)?(?:kadar\s+)?geçerli", re.I)
+# Son kullanma tarihinde ay başı sıfırlı, yıl dört haneli olabilir: "SKT: 03/27", "SKT: 12/2027".
+# Dört haneli yıl için "geçerli(lik)" yetmez: "Geçerlilik ölçeği 1/2000" ölçektir.
+_SKT_YIL = re.compile(r"(?:\bskt|son kullanma)\D{0,10}\x00|\x00\S*\s+(?:tarih\w*\s+)?kadar\s+geçerli", re.I)
+_AY_YIL = re.compile(r"(?<![\w.,/\-–])(?<!\d:)(0?[1-9]|1[0-2])/(\d{2}|(?:19|20)\d{2})"
+                     r"(?![\w/]|[.,]\d)(?:['’]([^\W\d_]+))?")
+
+
+def _ay_yil_oku(e: re.Match) -> str:
+    ay, yil = int(e.group(1)), e.group(2)
+    baglam = _SKT_YIL if len(yil) == 4 else _SKT
+    if _ADRES_ONCESI.search(_oncesi(e)) or not baglam.search(f"{_oncesi(e)}\x00{_sonrasi(e)}"):
+        return e.group(0)                            # "No: 3/12", bağlamsız: ölçek ve kesir kurallarına kalır
+    # Dört haneli yılda ay adı: "on iki iki bin yirmi yedi" iki sayı mı üç sayı mı, duyan ayıramaz.
+    okunus = f"{AYLAR[ay]} {sayi_oku(int(yil))}" if len(yil) == 4 else f"{sayi_oku(ay)} {sayi_oku(int(yil))}"
+    return ek_ekle(okunus, e.group(3) or "")         # "03/27" -> "üç yirmi yedi", "12/2027" -> "aralık iki bin…"
 
 
 def _kesir_metni(pay: int, payda: int, tam: Optional[str], ekli: bool) -> str:
@@ -336,7 +351,7 @@ def _kesir_oku(e: re.Match) -> str:
 
 def kesirleri_oku(metin: str) -> str:
     """"3/4" -> "dörtte üç", "1/2 kilo" -> "yarım kilo", "2 1/2" -> "iki buçuk"."""
-    m = _KESIR.sub(_kesir_oku, metin)
+    m = _KESIR.sub(_kesir_oku, _AY_YIL.sub(_ay_yil_oku, metin))
     return _KESIR_KARAKTERI.sub(
         lambda e: _kesir_metni(*_KESIR_KARAKTERLERI[e.group(2)], e.group(1), _kesme_sonrasi_harf(e)), m
     )
@@ -556,6 +571,8 @@ def normalize(
     #    - koordinat çifti "39.9334, 32.8597" aksi halde tek bir ondalık sayı sanılır;
     #    - sözlük "EPSG"yi "e pe es ge"ye çevirirse "EPSG:5254" kalıbı bir daha
     #      yakalanamaz ve kod sayı olarak okunur.
+    #    Son kullanma tarihi ölçekten de önce: "SKT: 1/2030" "iki bin otuzda bir" değildir.
+    m = _AY_YIL.sub(_ay_yil_oku, m)
     if cografi:
         m = cografi_uygula(m)
 
