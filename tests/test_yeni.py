@@ -93,6 +93,22 @@ class Kesirler(unittest.TestCase):
         self.assertEqual(normalize("Kartınız 12/29'a kadar geçerli."), "Kartınız on iki yirmi dokuza kadar geçerli.")
         self.assertEqual(normalize("son kullanma tarihi 11/28"), "son kullanma tarihi on bir yirmi sekiz")
         self.assertEqual(normalize("12/29 tarihine kadar geçerli"), "on iki yirmi dokuz tarihine kadar geçerli")
+        # başı sıfırlı ay ve dört haneli yıl ("sıfır üç/yirmi yedi", "on iki bölü iki bin yirmi yedi" okunuyordu)
+        self.assertEqual(normalize("SKT: 03/27"), "sekate: üç yirmi yedi")
+        self.assertEqual(normalize("Kartınız 03/27'ye kadar geçerli."), "Kartınız üç yirmi yediye kadar geçerli.")
+        self.assertEqual(normalize("son kullanma tarihi 01/30"), "son kullanma tarihi bir otuz")
+        self.assertEqual(normalize("SKT: 12/2027"), "sekate: aralık iki bin yirmi yedi")
+        self.assertEqual(normalize("SKT: 03/2027"), "sekate: mart iki bin yirmi yedi")
+        self.assertEqual(normalize("SKT:03/27"), "sekate:üç yirmi yedi")
+        self.assertEqual(normalize("SKT: 1/2030"), "sekate: ocak iki bin otuz")         # ölçek değil
+        self.assertEqual(normalize("son kullanma 1/2030"), "son kullanma ocak iki bin otuz")
+        self.assertEqual(normalize("Haritanın ölçeği 1/2000"), "Haritanın ölçeği iki binde bir")
+        self.assertEqual(normalize("Geçerlilik ölçeği 1/5000"), "Geçerlilik ölçeği beş binde bir")   # yıl değil
+        self.assertEqual(normalize("Geçerlilik ölçeği 1/2000"), "Geçerlilik ölçeği iki binde bir")
+        self.assertEqual(normalize("Kapı No: 3/12 geçerli."), "Kapı No: üç bölü on iki geçerli.")
+        self.assertEqual(normalize("Kartınız 12/2027'ye kadar geçerli."),
+                         "Kartınız aralık iki bin yirmi yediye kadar geçerli.")
+        self.assertEqual(normalize("03/27"), "sıfır üç/yirmi yedi")   # bağlam yoksa eskisi gibi
         self.assertEqual(normalize("640/480 çözünürlük"), "altı yüz kırk bölü dört yüz seksen çözünürlük")
         # bağlam yoksa kesir kalır; payda 10'un kuvvetiyse de
         self.assertEqual(normalize("12/29"), "yirmi dokuzda on iki")
