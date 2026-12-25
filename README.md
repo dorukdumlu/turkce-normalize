@@ -171,7 +171,9 @@ python araclar/dogrula_olcu.py --bench ../tr-tts-norm-bench --sinav ../turkce-tt
 |---|---|---|
 | Tam sayı | `1.250` | bin iki yüz elli |
 | Ondalık | `3,5` / `3,05` | üç virgül beş / üç virgül sıfır beş |
-| Sıra sayısı | `3. madde` | üçüncü madde |
+| Sıra sayısı | `3. madde`, `7.sınıf`, `3 üncü` | üçüncü madde, yedinci sınıf, üçüncü |
+| Sıra sayısı dizisi | `1., 2. ve 3. kat` | birinci, ikinci ve üçüncü kat |
+| Ekli sıra sayısı | `3.sü`, `1.liği`, `Türkiye 2.si` | üçüncüsü, birinciliği, Türkiye ikincisi |
 | Para | `1.250,50 ₺`, `2.360 TL` | bin iki yüz elli lira elli kuruş |
 | Döviz | `25 €`, `$100'den`, `10,5 GBP` | yirmi beş avro, yüz dolardan, on sterlin elli peni |
 | Ölçekli tutar | `₺10,7 milyon`, `$1,5 milyar` | on virgül yedi milyon lira, bir virgül beş milyar dolar |
@@ -240,7 +242,9 @@ olarak okunur:
   `3-5 kişi` → üç beş kişi, `10–20 dakika` → on yirmi dakika.
 - Diğerleri "X ile Y": `2020-2025` → iki bin yirmi ile iki bin yirmi beş,
   `1.000-2.000 TL` → bin ile iki bin lira.
-- Sıra sayısı aralığı: `3-5. maddeler` → üçüncü ile beşinci maddeler.
+- Sıra sayısı aralığı: `3-5. maddeler` → üçüncü ile beşinci maddeler, `5.-8. sıra` → beşinci ile sekizinci sıra.
+  Tek noktalı yazım büyükten küçüğe yalnız yüzyıl, binyıl ve asırda sıra sayısıdır: `MÖ 7-3. yüzyıllar` → milattan önce
+  yedinci ile üçüncü yüzyıllar.
 - Saat ve tarih aralığı: `14:30-15:30` → on dört otuz ile on beş otuz;
   yüzde aralığı: `%10-20` → yüzde on ile yirmi.
 - İlki büyük ya da eşitse skor gibi okunur: `3-1` → üç bir. Sıfırla başlıyorsa (kod)
@@ -301,7 +305,7 @@ sayıdan sonra `°` → derece; `±` → artı eksi.
 Sıra rastgele değildir; bütün bir birim olan gösterimler sayı kurallarından
 önce gelir, yoksa içlerindeki rakamlar genel kurallara yem olur:
 
-1. e-posta ve web adresi → 2. sıcaklık → 3. coğrafi gösterimler →
+1. e-posta ve web adresi → 2. sıcaklık, sıra sayısının bitişik ve ekli yazımları → 3. coğrafi gösterimler →
 4. telaffuz sözlüğü → 5. IBAN → 6. telefon → 7. tarih ve saat (ISO ve tireli tarih dahil) →
 8. simgeler → 9. kesirler → 10. aralıklar → 11. eksi sayılar → 12. para →
 13. yüzde → 14. kısaltmalar ve birimler → 15. Roma rakamları →
@@ -320,7 +324,14 @@ Sıra rastgele değildir; bütün bir birim olan gösterimler sayı kurallarınd
   (`06.45`) tanınır.
 - Baştaki sıfır okunur (`TR-042` → tere sıfır kırk iki, `007` → sıfır sıfır yedi); tek `0`, binlik
   ayırıcılı sayı ve `/`den sonraki gün-ay (`15/03`) değişmez.
-- Sıra sayısı ve Roma rakamı için ardından bir kelime gelmesi gerekir; cümle
+- Boşluksuz yazımda sıra sayısı yalnız bilinen adlardan önce okunur (`7.sınıf`, `90.dakikada`, `2.el`; liste
+  `sayilar.py` içinde `_SIRA_ADI`); numara ve süre bunun dışındadır (`No:12.daire 5`, `30.gün içinde`). Ay adı ve büyük
+  harfli kelime yalnız ayrılır (`29.ekimde`, `100.Yıl` → yüz. Yıl), öteki küçük harfli kelimeler bitişik kalır (`5.kg`).
+- `2.si`, `20.sinde`, `5.lik` gibi asıl sayıyla da kurulabilen yazımlar yalnız sıralama sözünün ya da başka bir sıra
+  sayısının yanında sıra sayısıdır:
+  `Türkiye 2.si` → Türkiye ikincisi, `3.lük maçı` → üçüncülük maçı, ama `her ay 20.sinde` → her ay yirmisinde.
+- `N.,` yalnız ardından bir `N. kelime` geliyorsa sıra sayısıdır: `1., 2. ve 3. kat`.
+- `N.` yazımı ve Roma rakamı için ardından bir kelime gelmesi gerekir; cümle
   sonundaki `XIV.` dokunulmaz.
 - Ekli ya da yalın Roma rakamı: bölüm sözcüğünden sonra asıl sayı (`Bölüm III'te` → Bölüm üçte), özel
   addan sonra sıra sayısı (`Louis XIV'ün` → Lui on dördüncünün); bağlamsız ekli olan asıl sayı (`IV'e` →

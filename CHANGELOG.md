@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Sıra sayısının öteki yazımları: `7.sınıf` → "yedinci sınıf" (önceden "yedisınıf"), `3.sü` → "üçüncüsü" (önceden
+  "üçsü"), `3.lük maçı` → "üçüncülük maçı", `3üncü`, `3 üncü` → "üçüncü" (önceden "üç üncü"), `1., 2. ve 3. sınıf` →
+  "birinci, ikinci ve üçüncü sınıf" (önceden "bir., ikinci…"), `5.-8. sıra` → "beşinci ile sekizinci sıra" (önceden
+  "beş.-sekizinci"), `MÖ 7-3. yüzyıllar` → "yedinci ile üçüncü yüzyıllar" (önceden "yedi üç. yüzyıllar"),
+  `1.000. müşteri` → "bininci müşteri" (önceden "birsıfırıncı"). Bitişik yazılmış gün ve ay da ayrılır: `29.ekimde` →
+  "yirmi dokuz ekimde". `dogrula()` "on yedinciliğine" ve "üçüncüsündeki" eklerini tanır.
+
 ## 0.1.17 — sıra sayısı kontrolü: Doruk Dumlu (#8)
 
 - `dogrula()`: açık bir sıra sayısı sıra ekiyle söylenmezse okunuş tutmaz: "3. taksit", "3'üncü", "5 inci" için "üç

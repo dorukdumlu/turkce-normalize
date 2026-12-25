@@ -229,6 +229,8 @@ class NormalizeCiktisi(unittest.TestCase):
             "Prim tutarınız 15% arttı.",
             "Toplam borcunuz 2450.75 TL.",
             "Sizi +90 532 123 45 67 numarasından arayacağız.",
+            "Ligde 17.liğine düştü.",
+            "Listenin 3.sündeki isim.",
         ]:
             with self.subTest(kaynak=kaynak):
                 self.assertTrue(dogrula(kaynak, normalize(kaynak)))

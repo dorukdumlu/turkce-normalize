@@ -21,7 +21,7 @@ _ISARETLER = {"yüzde": "%", "virgül": ",", "nokta": ".", "buçuk": ",5", "buç
 # "dördüncü", "onuncusu", "doksanlarda", "beştir", "yüzlük")
 _EK = re.compile(
     r"(?:[ıiuü]?nc[ıiuü])?"
-    r"(?:[ıiuü]|y[ıiuü]|s[ıiuü]|n?[ıiuü]n|y?[ae]|n[ae]|n[ıiuü]|n?[dt][ae]n?|[dt][ae]ki|l[ıiuü]k|l[ıiuü]|l[ae]r|y?l[ae]"
+    r"(?:[ıiuü]|y[ıiuü]|s[ıiuü]|n?[ıiuü]n|y?[ae]|n[ae]|n[ıiuü]|n?[dt][ae](?:n|ki)?|l[ıiuü][kğ]|l[ıiuü]|l[ae]r|y?l[ae]"
     r"|[dt][ıiuü]r|y?[ıiuü]m)*"
 )
 _KOKLER = sorted(
