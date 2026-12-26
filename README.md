@@ -171,7 +171,7 @@ python araclar/dogrula_olcu.py --bench ../tr-tts-norm-bench --sinav ../turkce-tt
 |---|---|---|
 | Tam sayı | `1.250` | bin iki yüz elli |
 | Ondalık | `3,5` / `3,05` | üç virgül beş / üç virgül sıfır beş |
-| Sıra sayısı | `3. madde`, `5 inci`, `3'ncü`, `5.si`, `2.sınıf` | üçüncü madde, beşinci, üçüncü, beşincisi, ikinci sınıf |
+| Sıra sayısı | `3. madde` | üçüncü madde |
 | Para | `1.250,50 ₺`, `2.360 TL` | bin iki yüz elli lira elli kuruş |
 | Döviz | `25 €`, `$100'den`, `10,5 GBP` | yirmi beş avro, yüz dolardan, on sterlin elli peni |
 | Ölçekli tutar | `₺10,7 milyon`, `$1,5 milyar` | on virgül yedi milyon lira, bir virgül beş milyar dolar |

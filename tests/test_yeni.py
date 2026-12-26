@@ -8,12 +8,10 @@ yanlış okunmuş bir kelime, hiç okunmamış bir kelimeden kötüdür.
 import os
 import subprocess
 import sys
-import time
 import unittest
 from pathlib import Path
 
 from turkce_normalize import bulunma_eki, normalize, ondalik_oku, roma_coz, sayi_oku
-from turkce_normalize.sayilar import siralari_oku
 
 
 class RomaRakamlari(unittest.TestCase):
@@ -536,52 +534,3 @@ class SaatVeSifir(unittest.TestCase):
         # harf harf ve kelime gibi okunanlar değişmez; büyük harfli cümle kısaltma sayılmaz
         self.assertEqual(normalize("MEB ve NATO'ya göre"), "meebe ve natoya göre")
         self.assertEqual(normalize("HABER: POS CİHAZI ARIZALI"), "HABER: POS CİHAZI ARIZALI")
-
-
-class EkliSiraSayilari(unittest.TestCase):
-    """26.12.2026: "5 inci" "beş inci", "3'ncü" "üçncü", "5.si" "beşsi", "1.lik" "birlik" okunuyordu."""
-
-    def _dene(self, ciftler):
-        for yazi, okunus in ciftler:
-            with self.subTest(yazi=yazi):
-                self.assertEqual(normalize(yazi), okunus)
-
-    def test_sira_eki(self):
-        self._dene([
-            ("Ligi 4 üncü bitirdi.", "Ligi dördüncü bitirdi."),
-            ("5 inci madde", "beşinci madde"), ("5'inci", "beşinci"), ("5inci", "beşinci"), ("6 ncı", "altıncı"),
-            ("3'ncü kat", "üçüncü kat"), ("4'ncü", "dördüncü"), ("3.ncü", "üçüncü"), ("5. nci", "beşinci"),
-            ("6'inci", "altıncı"), ("21.ci yüzyıl", "yirmi birinci yüzyıl"), ("6'cı sıra", "altıncı sıra"),
-            ("20.000'ci sayı", "yirmi bininci sayı"), ("10 uncu maddenin", "onuncu maddenin"),
-            ("9'uncusu", "dokuzuncusu"), ("5 İNCİ MADDE", "beşinci madde"), ("-2 nci kat", "eksi ikinci kat"),
-            ("3-5 inci maddeler", "üçüncü ile beşinci maddeler"), ("XX nci yüzyıl", "yirminci yüzyıl"),
-        ])
-
-    def test_noktadan_sonra_isim_eki(self):
-        self._dene([
-            ("Ligin 5.si oldu.", "Ligin beşincisi oldu."), ("lig 4.sü.", "lig dördüncüsü."), ("2. si", "ikincisi"),
-            ("8.sinde", "sekizincisinde"), ("1.lik ödülü", "birincilik ödülü"), ("3.lüğü", "üçüncülüğü"),
-            ("14.lükle", "on dördüncülükle"), ("5.ye ve 6.ya", "beşinciye ve altıncıya"), ("2.nin", "ikincinin"),
-            ("1.dir", "birincidir"),
-        ])
-
-    def test_boslugu_unutulmus(self):
-        self._dene([
-            ("3.sınıf", "üçüncü sınıf"), ("18.yüzyıl", "on sekizinci yüzyıl"), ("2.el araç", "ikinci el araç"),
-            ("7-8.sınıf", "yedinci ile sekizinci sınıf"), ("XX.yüzyıl", "yirminci yüzyıl"), ("3.Kat", "üç. Kat"),
-        ])
-
-    def test_sira_olmayanlar_degismez(self):
-        self._dene([
-            ("2 inci küpe", "iki inci küpe"), ("10 inci", "on inci"), ("3. inci kolye", "üçüncü inci kolye"),
-            ("No: 5 İnci Sokak", "No: beş İnci Sokak"), ("3 incir", "üç incir"), ("3'lü", "üçlü"), ("5'lik", "beşlik"),
-            ("1'lik", "birlik"), ("2'si", "ikisi"), ("3.te kaldı", "üçte kaldı"), ("7.4'lük", "yedi virgül dörtlük"),
-            ("2023'ün", "iki bin yirmi üçün"), ("1988 - 11 nci", "bin dokuz yüz seksen sekiz - on birinci"),
-        ])
-
-    def test_uzun_dizi_yavaslatmaz(self):
-        for dizi in ("1", "1 ", "1-", "1.", "- ", "I", "1.l", "5 inci ", "1.000"):
-            with self.subTest(dizi=dizi):
-                bas = time.perf_counter()
-                siralari_oku(dizi * 4000 + "x")
-                self.assertLess(time.perf_counter() - bas, 1)
