@@ -360,3 +360,150 @@ def numaralari_oku(metin: str) -> str:
     """"Müşteri numaranız 004512" -> "Müşteri numaranız sıfır sıfır dört beş bir iki"."""
     return _NUMARA.sub(_numara_oku, metin)
 
+
+# --------------------------------------------------------------------------
+# Sıra sayısının öteki yazımları (normalize adım 2b): "7.sınıf", "3.sü", "3 üncü", "1., 2. ve 3.", "5.-8."
+# --------------------------------------------------------------------------
+
+_SAYI = r"([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d*)"
+_ONU = r"(?<![\w%₺$€£/])(?<!\d[.,])"
+_AD_EKI = (r"(?:l[ae]r)?(?:[ıiuü][mn][ıiuü]z|s?[ıiuü])?(?:n?[dt][ae](?:n|ki\w*|y[ıi][mz]|s[ıi]n(?:[ıi]z)?|d[ıi]r)?"
+           r"|n?[ıiuü]n|[yn]?[ae]|[yn]?[ıiuü]|yl[ae])?")
+_AY_ADI = r"(?:oca[kğ]|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralı[kğ])"
+# "7.sınıf", "90.dakikada", "22.ve 23.": bitişik kelime yalnız bu listedeyse sıra sayısı sayılır. Liste kapalıdır, çünkü
+# başka kelime çoğu kez sayının eki, birim ya da yeni cümledir ("ayın 15.inde", "5.kg", "borcunuz 250.lütfen").
+_SIRA_ADI = re.compile(
+    r"(?!ayn[aı]|turna|yarına)"
+    r"(?:(?:sınıf|sıra|kat|dakika|hafta|gün|ay|yıl|yüzyıl|binyıl|yy|dönem|sezon|lig|tur|gru[pb]|maç|gol|set|yarı|raunt"
+    r"|çeyre[kğ]|eta[pb]|bölüm|madde|fıkra|ben[td]|kısım|kısm|cil[td]|baskı|sayı|sayfa|paragraf|ünite|ders|sınav"
+    r"|kita[pb]|seri|nesil|kuşa[kğ]|taksit|soka[kğ]|cadde|bölge|daire|basama[kğ]|kademe|seviye|derece|aşama|adım|sefer"
+    rf"|defa|kez|kere|el|olimpiyat|gişe|doz){_AD_EKI}|ol(?:du\w*|muş\w*|arak|an)"
+    r"|(?:ve|veya|ya da|ile|ila|ilâ)(?=\s+\d+\.(?!\d))|km(?=['’](?!l)))(?!\w)")
+_BITISIK = re.compile(_ONU + _SAYI + r"\.(?=([^\W\d_]{2,})(?!\w|@|\.[a-zçğıöşü]))")
+_DOSYA = re.compile(r"(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|zip|rar|txt|csv)$", re.I)
+# Bitişik yazımda sayıyı miktar yapan devam: "30.gün içinde", "3.ayda bir", "2.yıl garanti", "12.daire 5, Kadıköy"
+_MIKTAR = re.compile(
+    r"(?:gün|ay|yıl|hafta|dakika)\s+(?:içinde|sonra|önce|boyunca|garanti|vade|ücretsiz|taahhüt|süre|kaldı|geçti)"
+    r"|(?:gün|ay|yıl|hafta|dakika)d[ae]\s+bir\b|hafta\s+(?:sonu|içi)"
+    r"|(?:kat|daire|blok|madde|fıkra|ben[td]|bölüm|cilt|sayı|sayfa|ders|sıra)\s*(?::\s*)?\d+"
+    r"(?![\d'’]|[.,:-]\w|\.?\s+[a-zçğıöşü])")
+# Önündeki söz sayıyı numara ya da miktar yapıyorsa sıra sayısı değildir: "No:12.daire 5", "Tablo 3. - 8. sınıf",
+# "ilk 3.gün". "3.kat 5.daire"deki kat ise kendi sıra sayısını almıştır.
+_NUMARA_ADI = re.compile(
+    r"(?<!\d\.)(?<!\d\.\s)(?<!\w)(?:no\.?|numara|kat|daire|kapı|oda|peron|koltuk|madde|cilt|sayı|bölüm|sayfa|tablo"
+    r"|şekil|grafik|resim|ek|sezon|ünite|salon|saat|yaş\w*|yüzde|ilk|son|her|toplam|en az|en çok"
+    r"|günde|haftada|ayda|yılda)\s*:?\s*$")
+_ETIKET = re.compile(r"\b(?:[^\W\d_]|md|mad|sf|ss|sy|cad|mah|sk|sok|dk)\.\s*$")        # "C. 3., 2. baskı", "s. 5.-8."
+
+# "3üncü", "4'ncü", "3 üncü", "68. nci", "2.ci", "2ci"
+_NC = r"[ıiuü]?nc[ıiuü]"
+_SIRA_EKLI = re.compile(
+    _ONU + _SAYI + rf"(\.?['’]?(?:{_NC}|c[ıiuü])|\.? {_NC})"
+    r"(s[ıiuü]\w{0,7}|l[ıiuü][kğ]\w*|l[ae]r\w*|[dt][ae]\w{0,3}|y\w{1,3}|n[ıiuü]n)?(?!\w)")
+# "Kolyede 5 inci var": ayrı "inci" yalnız madde, sınıf gibi bir addan önce ya da "5 inci ve 6 ncı" dizisinde ektir
+_INCI_EK = re.compile(
+    r"\s+(?:madde|fıkra|ben[dt]|bölüm|kısım|kısm|sınıf|cümle|paragraf|dönem|yüzyıl|derece|sıra|kat|gün|yıl)"
+    rf"{_AD_EKI}(?!\w)|(?:,|\s+(?:ve|veya|ile|ila|ilâ))\s+\d+\s?['’]?{_NC}(?!\w)")
+# "3.sü", "1.'sinde", "1.liği". İki biçim asıl sayıyla da kurulur, onlar için sıralama sözü aranır:
+# ünlüyle biten sayı + "si" ("her ay 20.sinde", "3 kişiden 2.si") ve birden büyük sayı + "lik" ("5.lik damacana").
+_IYELIK = re.compile(
+    _ONU + _SAYI + r"\.['’]?([sS][ıiuü](?:n(?:[ıiuü]n?|[ae]|d[ae](?:n|ki\w*)?)|yl[ae]|yd[ıiuü]|d[ıiuü]r)?"
+    r"|[lL][ıiuü](?:ğ\w+|k(?:l[ae]\w*|t[ae]n?)?))(?!\w)")
+_YARIS = r"\b(?<!\d\s)(?:türkiye|dünya|avrupa|balkan|olimpiyat|lig|turnuva|şampiyona|yarışma|sıralama|sezon"
+_SI_ONCE = re.compile(
+    _YARIS + r"|gru[pb]u?|sınıf|okul|il|ilçe|festival|fuar|şenlik|kongre|liste)(?:l[ae]r)?(?:['’]?n?[ıiuü]n)?\s+$")
+_SI_SONRA = re.compile(r"\s+(?:düzenlen|gerçekleştiril)")
+# Dizide öteki öge sıra sayısıysa bu da öyledir: "1.si pahalı, 2.si küçük", "ligin 3.sü ve 6.sı"
+_DIZI = re.compile(r"(?:\b1\.['’]?|\bbirinci)(?:s[iı]|lik)\b|\b[34589]\.['’]?s[ıiuü]\s*(?:,|ve|ile)\s+$")
+_LIK_BOY = re.compile(r"\W{1,3}(?:ve\s+)?(?:[4-9]|\d\d+)\.?['’]?l[ıiuü]k")              # "1.lik, 5.lik ve 10.luk"
+_LIK_ONCE = re.compile(_YARIS + r")\w*\s+$")
+_LIK_SONRA = re.compile(r"(?:\W{1,3}(?:ve\s+)?\d+\.['’]?l[ıiuü]\w+)*\s+(?:gibi\s+)?(?:maç|ödül|kupası|karşılaşma"
+                        r"|mücadele|müsabaka|derece|unvan|madalya|kürsü|elde\b|kazan(?:dı|an|mış|ma))")
+_LIK_EYLEM = re.compile(r"(?:\s+\d+\.['’]?l[ıiuü]ğ[ae])?\s+(?:yüksel|gerile|yetin|bitir|tamamla|kapat)")
+
+_NOKTALI_ARALIK = re.compile(
+    r"(?<![\w.,/–-])([1-9]\d{0,2})\.[ \t]?[-–][ \t]?([1-9]\d{0,2})\."
+    rf"(?=,|\s+(?!(?i:{_AY_ADI}|lira|tl|dolar|euro|avro)\b)([^\W\d_]+))")
+_CAG = re.compile(r"(?:yüzyıl|binyıl|bin$|asır|yy)")
+# "N.," yalnız ardından gelen bir "N. kelime" ile sıra sayısıdır: "1., 2. ve 3. sınıf", ama "Kira 15.000., aidat"
+_VIRGULLU = re.compile(r"(?<![\w./%₺$€£])(?<!\d[.,])([1-9]\d{0,2}(?:\.\d{3})*)\.(?=,(?!\d+(?![\d.]))"
+                       r"[^!?\n]{0,80}?(?<![\d.])(?<!\d,)\d+(?:\.\d{3})*(?:\.\s+[a-zçğıöşü]|['’][ıiuü]?nc[ıiuü]))")
+
+
+def _sirali_yaz(sayi: str, kuyruk: str = "") -> str:
+    """("3", "sü") -> "3'üncüsü". Sayı rakam kalır ki sonraki kurallar ("90+3", aralık, "C. 3.,") onu görsün."""
+    deger = sayiyi_coz(sayi)
+    sira = sira_oku(deger)
+    ek, uymayan = re.fullmatch(r"(.*?)(ki\w*|ken)?", kuyruk).groups()              # "-ki", "-ken" ses uyumuna girmez
+    return f"{sayi}'{sira[len(sayi_oku(deger)):]}{eki_uydur(sira, ek) if ek else ''}{uymayan or ''}"
+
+
+def _oncesi(e: re.Match) -> str:
+    return turkce_kucuk(e.string[max(0, e.start() - 24):e.start()])
+
+
+def _sonrasi(e: re.Match) -> str:
+    return turkce_kucuk(e.string[e.end():e.end() + 40])
+
+
+def _bitisik_ayir(e: re.Match) -> str:
+    kelime, sonra, deger = e.group(2), _sonrasi(e), sayiyi_coz(e.group(1))
+    if deger <= 31 and re.fullmatch(_AY_ADI + _AD_EKI, turkce_kucuk(kelime)):
+        return e.group(1) + " "                      # "29.ekimde"
+    if _SIRA_ADI.match(sonra):
+        miktar = (_MIKTAR.match(e.string, e.end()) or _NUMARA_ADI.search(_oncesi(e))
+                  or deger > 9 and sonra.startswith("derece")                      # "180.derecede"
+                  or deger > 12 and sonra.startswith("sınıf")                      # "notum 70.sınıf ortalaması"
+                  or deger > 120 and re.match(r"taksit|hafta|ay|ol", sonra)        # "borcum 350.hafta başı öderim"
+                  or 1000 <= deger < 2100 and re.match(r"yıl|sezon|dönem", sonra))  # "2025.yılında"
+        return e.group(0) + ("" if miktar else " ")
+    # Büyük harfli ad yalnız ayrılır: "100.Yıl", "30.Muğla"
+    ad = len(kelime) > 2 and kelime[0].isupper() and kelime[1:].islower() and not _DOSYA.match(kelime)
+    return e.group(0) + (" " if ad else "")
+
+
+def _ekli_yaz(e: re.Match) -> str:
+    if e.group(1) + e.group(2).replace("’", "'") == _sirali_yaz(e.group(1)):
+        return e.group(0)                            # "10'uncudaki": doğru yazım, sonraki kurallar okur
+    if e.group(2).lstrip(".") == " inci" and not (e.group(3) is None and _INCI_EK.match(e.string, e.end())):
+        return e.group(0)
+    return _sirali_yaz(e.group(1), e.group(3) or "")
+
+
+def _iyelik_yaz(e: re.Match) -> str:
+    sayi, ek, deger = e.group(1), turkce_kucuk(e.group(2)), sayiyi_coz(e.group(1))
+    once, sonra = _oncesi(e), _sonrasi(e)
+    dizi = deger < 10 and _DIZI.search(once) and not re.search(r"\bay", once)
+    if ek[0] == "s":
+        if sayi_oku(deger)[-1] in _UNLULER:
+            sirali = dizi or _SI_ONCE.search(once) or len(ek) == 2 and _SI_SONRA.match(sonra)
+        else:
+            sirali = ek != "su" or eki_uydur(sira_oku(deger), ek) == ek            # "3.su faturası"
+    else:
+        ekli = len(ek) > 3 and (_LIK_ONCE.search(once) or _LIK_EYLEM.match(sonra))
+        sirali = deger == 1 and not _LIK_BOY.match(sonra) or deger < 4 and dizi or _LIK_SONRA.match(sonra) or ekli
+    return _sirali_yaz(sayi, ek) if sirali else e.group(0)
+
+
+def _noktali_aralik_yaz(e: re.Match) -> str:
+    a, b, ad = int(e.group(1)), int(e.group(2)), e.group(3) or ""
+    baslik = ad[:1].isupper() and not _SIRA_ADI.match(turkce_kucuk(ad))            # "3.-5. Sonra gelin"
+    cag, once = _CAG.match(ad), _oncesi(e)
+    if baslik or not cag and (a > b or _ETIKET.search(once)) or _NUMARA_ADI.search(once):
+        return e.group(0)
+    return f"{_sirali_yaz(e.group(1))} ile {_sirali_yaz(e.group(2))}"
+
+
+def _virgullu_yaz(e: re.Match) -> str:
+    once = _oncesi(e)
+    if _NUMARA_ADI.search(once) or _ETIKET.search(once):
+        return e.group(0)
+    return _sirali_yaz(e.group(1))
+
+
+def sira_yazimlarini_ac(metin: str) -> str:
+    """Sıra sayısını sonraki kuralların okuduğu biçimde yazar: "7.sınıf" -> "7. sınıf", "3 üncü" -> "3'üncü",
+    "3.sü" -> "3'üncüsü", "1., 2. ve 3." -> "1'inci, 2. ve 3.", "5.-8. sıra" -> "5'inci ile 8'inci sıra"."""
+    m = _SIRA_EKLI.sub(_ekli_yaz, metin)
+    m = _BITISIK.sub(_bitisik_ayir, _IYELIK.sub(_iyelik_yaz, m))
+    return _VIRGULLU.sub(_virgullu_yaz, _NOKTALI_ARALIK.sub(_noktali_aralik_yaz, m))

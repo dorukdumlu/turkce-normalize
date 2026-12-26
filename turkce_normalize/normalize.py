@@ -13,7 +13,7 @@ Kural sırası önemlidir ve rastgele değildir:
 
 Sıra:
    1. e-posta ve web adresi
-   2. sıcaklık (°C)
+   2. sıcaklık (°C); sıra sayısının bitişik ve ekli yazımları
    3. coğrafi gösterimler (isteğe bağlı)
    4. telaffuz sözlüğü
    5. IBAN
@@ -41,7 +41,8 @@ from typing import Optional
 from .cografi import cografi_uygula
 from .sayilar import (
     bulunma_eki, ek_ekle, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
-    eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
+    eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, sira_yazimlarini_ac,
+    tam_sayi_oku, turkce_kucuk,
 )
 from .kisaltmalar import BILINEN_KELIMELER, BIRIMLER, KELIME_GIBI_OKUNANLAR, KISALTMALAR, OKUNUSU_YAZILI
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
@@ -366,6 +367,7 @@ _ARALIK = re.compile(
     rf"(?<![\w.,/%\-–−])({_ARALIK_SAYI})[ \t]?[-–][ \t]?({_ARALIK_SAYI})(?![\w/\-–]|[.,]\d)(\.(?=\s+([^\W\d_])))?"
 )
 _YUZDE_ARALIGI = re.compile(r"%[ \t]?(\d+)[ \t]?[-–][ \t]?%?[ \t]?(\d+)(?![\d.,])")
+_YUZYIL = re.compile(r"\s+(?:yüzyıl|binyıl|asır)")
 _EKSI = re.compile(r"(?<![\w.,)\]/%])[-−](?=\d)")
 
 
@@ -375,6 +377,8 @@ def _aralik_oku(e: re.Match) -> str:
         return e.group(0)                            # "0532-123": kod ya da numara
     a, b = sayiyi_coz(a_metin), sayiyi_coz(b_metin)
     if a >= b:
+        if nokta and _YUZYIL.match(e.string, e.end()):
+            return f"{sira_oku(a)} ile {sira_oku(b)}"    # "MÖ 7-3. yüzyıllar"
         if b <= 99 and a <= 99:
             return f"{sayi_oku(a)} {sayi_oku(b)}" + (nokta or "")   # skor: "3-1" -> "üç bir"
         return e.group(0)
@@ -519,7 +523,7 @@ def kisaltmalari_oku(metin: str) -> str:
 # 17–20) Sıra, ondalık, tam sayı, kesme işareti
 # --------------------------------------------------------------------------
 
-_SIRA = re.compile(r"(?<![A-Za-z0-9_])(\d+)\.(?=\s+([^\W\d_]))")
+_SIRA = re.compile(r"(?<![A-Za-z0-9_])((?<!\d\.)[1-9]\d{0,2}(?:\.\d{3})+|\d+)\.(?=\s+([^\W\d_]))")
 _ONDALIK = re.compile(r"\b([\d.]+),(\d+)\b", _A)
 _TAM_SAYI = re.compile(r"\b\d[\d.]*\b", _A)
 _KESME = re.compile(r"(?<=[^\W_])['’](?=[^\W\d_])")
@@ -531,7 +535,7 @@ def _sira_oku(e: re.Match) -> str:
     # bir kelime aranır: "3. madde" sıra sayısıdır, "3. Sonra" değildir.
     if not e.group(2).islower():
         return e.group(0)
-    return sira_oku(int(e.group(1)))
+    return sira_oku(sayiyi_coz(e.group(1)))
 
 
 # --------------------------------------------------------------------------
@@ -565,6 +569,9 @@ def normalize(
     #    (koordinat) sanılır ve "C" ortada kalır.
     m = _SANTIGRAT.sub(" derece", m)
     m = _FAHRENHAYT.sub(" derece fahrenhayt", m)
+
+    # 2b) Sıra sayısının bitişik ve ekli yazımları — "7.sınıf", "3üncü" harf-rakam ayırmadan (4b) önce
+    m = sira_yazimlarini_ac(m)
 
     # 3) Coğrafi gösterimler. İki sebeple sayı kurallarından ve telaffuz
     #    sözlüğünden önce:
