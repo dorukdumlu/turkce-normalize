@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.1.18 — sıra sayısının bitişik, ekli ve listeli yazımları: Doruk Dumlu (#9)
 
 - Sıra sayısının öteki yazımları: `7.sınıf` → "yedinci sınıf" (önceden "yedisınıf"), `3.sü` → "üçüncüsü" (önceden
   "üçsü"), `3.lük maçı` → "üçüncülük maçı", `3üncü`, `3 üncü` → "üçüncü" (önceden "üç üncü"), `1., 2. ve 3. sınıf` →
