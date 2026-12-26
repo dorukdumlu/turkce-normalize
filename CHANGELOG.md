@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.1.18 — sıra sayısının ekli ve bitişik yazımları
+
+- `normalize()`: sıra sayısının ekli ve bitişik yazımları doğru okunur. "5 inci" → "beşinci" (önceden "beş inci"),
+  "3'ncü" → "üçüncü" ("üçncü"), "5.si" → "beşincisi" ("beşsi"), "1.lik" → "birincilik" ("birlik"), "3.sınıf" → "üçüncü
+  sınıf" ("üçsınıf"), "21.ci" → "yirmi birinci", "3-5 inci maddeler" → "üçüncü ile beşinci maddeler", "XX.yüzyıl" →
+  "yirminci yüzyıl". Takı ve ad olan "inci" değişmez: "2 inci küpe", "No: 5 İnci Sokak".
+
 ## 0.1.17 — sıra sayısı kontrolü: Doruk Dumlu (#8)
 
 - `dogrula()`: açık bir sıra sayısı sıra ekiyle söylenmezse okunuş tutmaz: "3. taksit", "3'üncü", "5 inci" için "üç

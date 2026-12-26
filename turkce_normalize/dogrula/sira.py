@@ -34,7 +34,7 @@ def _sira_ekli(ek: str) -> bool:
 
 def _soylenenler(metin: str) -> Counter:
     """Sıra ekli sayı kelimelerinin değerleri: "on ikinci ve yüzüncü" → 2 ve 100. Ek ayrı da yazılabilir ("beş inci",
-    "beş'inci"); normalize() "5 inci"yi böyle okur. Rakamlar da ayrı kelimedir: "birlikte 50 inci"de "inci"
+    "beş'inci"). Rakamlar da ayrı kelimedir: "birlikte 50 inci"de "inci"
     "birlikte"nin eki değildir."""
     degerler: Counter = Counter()
     kelimeler = re.findall(r"\d+|[^\W\d_]+", turkce_kucuk(metin))

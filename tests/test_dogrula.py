@@ -150,7 +150,7 @@ class SiraSayilari(unittest.TestCase):
     def test_kabul(self):
         for kaynak, okunus in [
             ("Kredinizin 3. taksiti gecikmiş.", "Kredinizin üçüncü taksiti gecikmiş."),
-            ("Kanunun 5 inci maddesi", "Kanunun beş inci maddesi"),  # normalize() böyle okur
+            ("Kanunun 5 inci maddesi", "Kanunun beş inci maddesi"),  # ek ayrı da yazılabilir
             ("1.250'nci şubemiz", "bin iki yüz ellinci şubemiz"),
             ("100 bininci abonemiz", "yüz bininci abonemiz"),
             ("03. taksit", "üçüncü taksit"),

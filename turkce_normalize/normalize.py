@@ -14,7 +14,7 @@ Kural sırası önemlidir ve rastgele değildir:
 Sıra:
    1. e-posta ve web adresi
    2. sıcaklık (°C)
-   3. coğrafi gösterimler (isteğe bağlı)
+   3. coğrafi gösterimler (isteğe bağlı); ekli sıra sayıları ("5 inci", "5.si")
    4. telaffuz sözlüğü
    5. IBAN
    6. telefon
@@ -41,7 +41,8 @@ from typing import Optional
 from .cografi import cografi_uygula
 from .sayilar import (
     bulunma_eki, ek_ekle, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
-    eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, tam_sayi_oku, turkce_kucuk,
+    eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, siralari_oku, tam_sayi_oku,
+    turkce_kucuk,
 )
 from .kisaltmalar import BILINEN_KELIMELER, BIRIMLER, KELIME_GIBI_OKUNANLAR, KISALTMALAR, OKUNUSU_YAZILI
 from .teknik import TEKNIK_KISALTMALAR, okunabilir, teknik_uygula
@@ -575,6 +576,10 @@ def normalize(
     m = _AY_YIL.sub(_ay_yil_oku, m)
     if cografi:
         m = cografi_uygula(m)
+
+    # 3b) Sıra sayısının ekli yazımları — "5 inci", "3'ncü", "5.si", "3.sınıf"; harf-rakam ayrımı (4b) ve büyük
+    #     harfli kısaltmalardan ("3'NCÜ") önce
+    m = siralari_oku(m)
 
     # 4) Telaffuz sözlüğü — sayı kurallarından önce, yoksa "wgs84" gibi
     #    terimlerin içindeki rakam bölünür ve terim yakalanmaz.
