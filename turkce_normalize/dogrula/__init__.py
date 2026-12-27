@@ -57,8 +57,9 @@ Bilinen sınırlar:
   "Kendisine") doğru okunuş reddedilir. Hata hep red yönündedir, yanlış bir tutarı kabul ettirmez.
 - Boşlukla ayrılmış sayılarda "beş yüz otuz iki yüz yirmi üç" hem 532 ve 123 hem 530 ve 223 sayılır; konuşmada da
   ikisi aynı duyulur. En çok sekiz böyle "yüz"ün iki okunuşu denenir.
-- Sıra eki yalnız biçimden belli olan sıra sayılarında aranır. Şunlarda asıl sayı da kabul edilir: büyük harften ya da
-  virgülden önce ("3. Taksit", "1., 2. ve 3."), satır sonunda, boşluksuz yazımda ("3.taksit", "3.sü"), tireli
+- Sıra eki yalnız biçimden belli olan sıra sayılarında aranır. Şunlarda asıl sayı da kabul edilir: normalize()'ın
+  asıl sayı okuduğu büyük harfli kelimeden önce ("3. Kat", "10. Köy"; "5. Asliye Hukuk Mahkemesi" aranır),
+  virgülden önce ("1., 2. ve 3."), satır sonunda, boşluksuz yazımda ("3.taksit", "3.sü"), tireli
   kelimeden önce ("3. e-fatura"), eğik çizgide ("166/1. madde"), noktasız yazılmış dört ve daha çok haneli sayıda
   ("1382. sokak"), numaralı listede ("1. kimlik, 2. ikametgâh") ve ona benzeyen cümlede ("3. taksit ödendi, 4. ödeme
   bekliyor"). Asıl sayı yerine söylenen sıra sayısı ("4821" → "... yirmi birinci") reddedilmez.

@@ -9,6 +9,11 @@
   sıra sayısı okunmaz: `Doluluk yüzde 31. İSKİ açıkladı` → "yüzde otuz bir. iski" (önceden "yüzde otuz birinci iski"),
   `Kişi sayısı 8. Dr. Ali Bey` → "sekiz. doktor" (önceden "sekizinci doktor"),
   `KALAN DAKİKANIZ: 140. DÖNEM SONU` → "yüz kırk. dönem".
+- Büyük harften önceki açık sıra sayısı: `Takım 3. Lig'de` → "üçüncü Ligde" (önceden "üç. Ligde"), `5. Asliye Hukuk
+  Mahkemesinde`, `2. Dünya Savaşı`, `100. Yıl Mahallesi`, `3. Dahiliye Servisi`, `Kanunun 5. Maddesi`.
+  Yalnız sıra sayısı olduğu öbekten belli olanlar; cümle sonu ve liste numarası asıl sayı kalır:
+  `Doz: 2. Günde 3 kez`, `1. Şube Bul 2. Kart Limiti`.
+- `dogrula()` aynı yerlerde sıra eki arar: `3. Lig'de` için "üç Ligde" tutmaz (önceden kabul ediliyordu).
 
 ## 0.1.18 — sıra sayısının bitişik, ekli ve listeli yazımları: Doruk Dumlu (#9)
 

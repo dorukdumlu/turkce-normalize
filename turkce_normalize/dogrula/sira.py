@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from ..sayilar import sira_oku, turkce_kucuk
+from ..sayilar import buyuk_harften_once_sira, sira_oku, turkce_kucuk
 from .cozumleme import _EK, _kelime
 
 _SIRA_EKI = r"[ıiuü]?nc[ıiuü]"
@@ -66,6 +66,7 @@ def _yazilanlar(kaynak: str) -> list:
         tarih = bilgi is not None and bilgi[0] == "ay"  # "15. ağustos"
         if not tarih and e.start(1) not in liste and not re.match(_SIRA_EKI, e.group(2)):
             sayilar.append(e.group(1))
+    sayilar += [e.group(1) for e in buyuk_harften_once_sira(kaynak) if e.start(1) not in liste]  # "3. Lig"
     return [int(s.replace(".", "")) for s in sayilar]
 
 
