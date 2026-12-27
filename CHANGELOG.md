@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Ekli sayının eksisi okunuyor: `Hava -5'e düştü` → "eksi beşe" (önceden "beşe"), `-1'inci kat` → "eksi birinci kat".
+  0.1.18'in bozduğu `-2 nci kat` ve `-1., -2. ve -3. katlar` da düzeldi. Bu kalıpların dışında
+  tire eskisi gibi okunmaz: `-7'de gel`.
+
 ## 0.1.18 — sıra sayısının bitişik, ekli ve listeli yazımları: Doruk Dumlu (#9)
 
 - Sıra sayısının öteki yazımları: `7.sınıf` → "yedinci sınıf" (önceden "yedisınıf"), `3.sü` → "üçüncüsü" (önceden

@@ -149,6 +149,51 @@ class Araliklar(unittest.TestCase):
         self.assertEqual(normalize("-5 derece"), "eksi beş derece")
         self.assertEqual(normalize("Sıcaklık -12,5 oldu."), "Sıcaklık eksi on iki virgül beş oldu.")
 
+    def test_ekli_eksi_sayi(self):
+        for yazi, okunus in [
+            ("Hava -5'e düştü.", "Hava eksi beşe düştü."),
+            ("Gece -5'ten -10'a indi.", "Gece eksi beşten eksi ona indi."),
+            ("Otopark -2'de.", "Otopark eksi ikide."),
+            ("Sıcaklık gece -5'e düşecek.", "Sıcaklık gece eksi beşe düşecek."),
+            ("Faiz -0,5'te sabit.", "Faiz eksi sıfır virgül beşte sabit."),
+            ("Hava -5'ten -10'a indi, Erzurum-Kars yolu kapandı.",
+             "Hava eksi beşten eksi ona indi, Erzurum Kars yolu kapandı."),
+            ("Yarın -10'lara varan soğuklar var.", "Yarın eksi onlara varan soğuklar var."),
+            ("Sıcaklık -12,5’e geriledi.", "Sıcaklık eksi on iki virgül beşe geriledi."),
+            ("Otopark (-1'inci kat)", "Otopark (eksi birinci kat)"),
+            ("-2 nci kat", "eksi ikinci kat"),
+            ("AVM'nin -2'nci katında", "avemenin eksi ikinci katında"),
+            ("-1., -2. ve -3. katlar", "eksi birinci, eksi ikinci ve eksi üçüncü katlar"),
+            # tire eksi değil ya da belirsiz
+            ("-7'de gel.", "yedide gel."),
+            ("-1998'de doğdum.", "bin dokuz yüz doksan sekizde doğdum."),
+            ("-8'inci sınıfa gidiyorum.", "sekizinci sınıfa gidiyorum."),
+            ("80'li -90'lı yıllar", "seksenli doksanlı yıllar"),
+            ("Kat planı:\n-2'nci kat: yazılım", "Kat planı: ikinci kat: yazılım"),
+            ("Kadıköy -3'üncü kat", "Kadıköy üçüncü kat"),
+            ("Hava güzel -5'te buluşalım.", "Hava güzel beşte buluşalım."),
+            ("Bakiye -15'inde yatacak.", "Bakiye on beşinde yatacak."),
+            ("Otopark -3'e kadar geçerli.", "Otopark üçe kadar geçerli."),
+            ("Hava -3'e kadar açık.", "Hava üçe kadar açık."),
+            ("Güneşli ama hava -5'te.", "Güneşli ama hava eksi beşte."),
+            ("Sıcaklık hızla -5'e düştü.", "Sıcaklık hızla eksi beşe düştü."),
+            ("Hava -14'teyken çalıştılar.", "Hava eksi on dörtteyken çalıştılar."),
+            ("Temmuzda sıcaklık gölgede -44'ü gördü.", "Temmuzda sıcaklık gölgede kırk dördü gördü."),
+            ("Hava korsanlığında sanık sayısı -13'e çıktı.", "Hava korsanlığında sanık sayısı on üçe çıktı."),
+            ("Bakiye -3'e bölündü.", "Bakiye üçe bölündü."),
+            ("Fırın sıcaklığı -200'e ayarlayın.", "Fırın sıcaklığı iki yüze ayarlayın."),
+            ("Dondurucu sıcaklığı -18'e ayarlayın.", "Dondurucu sıcaklığı eksi on sekize ayarlayın."),
+            ("Asansörle -7'ye çıkın.", "Asansörle yediye çıkın."),
+            ("Asansörle -2'ye inin.", "Asansörle eksi ikiye inin."),
+            ("Otopark ücretsiz -8'den sonra ücretli.", "Otopark ücretsiz sekizden sonra ücretli."),
+            ("Otoparkta 20 araç -5'i yeni- vardı.", "Otoparkta yirmi araç beşi yeni vardı."),
+            ("F-16'lar", "fe on altılar"),
+            ("Skor 3-1'e geldi.", "Skor üç bire geldi."),
+            ("5-10'a kadar", "beş ona kadar"),
+        ]:
+            with self.subTest(yazi=yazi):
+                self.assertEqual(normalize(yazi), okunus)
+
     def test_bozulmamasi_gerekenler(self):
         self.assertEqual(normalize("0212-555-44-33"),
                          "sıfır iki bir iki beş beş beş dört dört üç üç")
