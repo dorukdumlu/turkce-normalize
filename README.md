@@ -250,6 +250,10 @@ olarak okunur:
 - İlki büyük ya da eşitse skor gibi okunur: `3-1` → üç bir. Sıfırla başlıyorsa (kod)
   veya ikiden fazla sayı tireyle bağlıysa (`0212-555-44-33`) aralık sayılmaz.
 - Önünde harf/rakam olmayan tire eksi işaretidir: `-5 derece` → eksi beş derece.
+  Kesme ekli sayıda yalnız belli kalıplarda: hava, sıcaklık, otopark, bakiye gibi bir ölçü sözünün yanında
+  (`Hava -5'e düştü` → eksi beşe), `-5'ten -10'a` çiftinde, `Faiz -0,5'te` gibi sıfırlı ondalıkta ve metnin başındaki
+  `-1'inci kat`ta. Ölçü sözünde sayıdan sonrası da uymalı: `Hava -3'e kadar açık` → üçe, `Fırın sıcaklığı -200'e` →
+  iki yüze. Ötekilerde okunmaz: `-7'de gel` → yedide.
 
 ### Büyük harfli kısaltmalar
 

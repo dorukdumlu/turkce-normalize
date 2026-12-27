@@ -88,6 +88,58 @@ _HARFE_BITISIK_NOKTALI = re.compile(r"(?<=[A-Za-zÇĞİÖŞÜçğıöşü])(\d+)
 _ADDAN_SONRA_NOKTALI = re.compile(r"(?<![^\W_])([^\W\d_]+)[ \t]+(\d+)\.(\d+)(?![\d.,]*\d)")
 _TIRELI = re.compile(r"[^\s]*[-‐‑][^\s]*")
 _HARF = re.compile(r"[^\W\d_]")
+#: Ekli eksi sayı ("-5'e"). Aynı yazım konuşma çizgisi, madde imi ya da ayraç da olabilir ("-7'de gel", "Toplantı
+#: -3'te"), o yüzden tire yalnız bu kalıplarda eksidir; ötekilerde _tire onu siler. Eşleşen parçadaki her tire eksi
+#: olur.
+_EKSI_SAYI = r"-(?:[1-9]\d{0,2}(?:\.\d{3})*|0)(?:,\d+)?['’]"
+_INCI = r"['’][ıiuü]?nc[ıiuü]"
+_OLCU = (r"(?<!\w)(?:(?:hava[ \t]+)?sıcaklı[kğ]\w{0,6}|ısı|hava(?:nın|sı|lar)?|termometre\w{0,6}|dondurucu\w{0,4}"
+         r"|averaj\w{0,4}|bakiye(?:m|si|niz)?|büyüme(?:si)?)")
+#: "Hava -5'e düştü" eksidir, "Hava -3'e kadar açık" ve "Bakiye -3'e bölündü" değil: ekten sonra öbek bitmeli ya da ilk
+#: üç sözden biri ölçüye uymalı. "-5'ti", "-5'lik", "-5'miş" gibi eklerde devam aranmaz.
+_IN = r"in(?:di|er|e[cn]|iyor|ebil|miş|ip|ince|in\b|sin|se|mez|me)"
+_YON = rf"düş|gerile|{_IN}|ulaş|dayan|yaklaş|yakın|var(?:an|acak|dı|ıyor|ır)|çık|yüksel"
+_EKSI_DEVAM = [(re.compile(rf"(?:l[ae]r)?{ek}(?!\w)", re.I),
+                re.compile(rf"(?:\s+[^\s,.;:!?-]+){{0,2}}\s+(?:{soz})", re.I))
+               for ek, soz in (
+                   ("y?[ae]", _YON + "|çek|ayar|getir|sabit|soğu|takıl|alın|çakıl|vur"),
+                   ("[dt][ae]", "sabit|kal|seyr|ol[amds]|don|sakla|tut|görün|ölç|bile|gez|göster|takıl|dur[du]|çalış"
+                                 "|bulun|eşit|bekle"),
+                   ("[dt][ae]n", rf"\+?\d|-\d|aşağı|yukarı|düşük|yüksek|soğuk|sıcak|kötü|sıfır|artı|başl|kurtul"
+                                 rf"|{_YON}"),
+                   ("y?[ıiuü]", "gör|bul|göster|aş|geç|işaret"),
+                   ("n?[ıiuü]n", "alt|üst|üzer"),
+               )]
+_EKSI_YALIN = re.compile(r"(?:l[ae]r)?(?:y?[dt][ıiuü]|y?m[ıiuü]ş|y?ken|y?s[ae]|y?l[ae]|l[ıiuü][kğ]|l[ıiuü] derece"
+                         r"|[dt][ae](?:ki|y))", re.I)
+_OBEK_SONU = re.compile(r"\s*(?:[,.;:!?)…/]|$)")
+_OLCULU = re.compile(rf"({_OLCU}|(?<!\w)asansörle)[:=]?[ \t]+((?:[^\W\d_]+(?:['’][^\W\d_]+)?[ \t]+){{0,4}})\(?"
+                     rf"(?={_EKSI_SAYI})", re.I)
+#: "X sıcaklığı" yalnız bunlarla eksi olabilir: "Fırın sıcaklığı -200'e", "suyun sıcaklığı -60'ta" ayraçtır.
+_SOGUK_AD = re.compile(r"(?:(?<!\w)(?:hava|dış|gece|sabah|gündüz|hissedilen|düşük|ortalama|minimum|asgari|derin|soğuk"
+                       r"|donma|kar|buz|için|\w{3,}[dt][ae]|dondurucu(?:nun)?|buzluk|buzluğun|depo(?:nun|su)?"
+                       r"|saklama|muhafaza|taşıma|çalışma|depolama|yer|yol|pist|zemin)"
+                       r"|['’]n?[ıiuü]n|^)[ \t]*$", re.I)
+_SICAK_YER = re.compile(r"(?<!\w)(?:fırın|sauna|sera|klima|kombi|ısıtıcı|kalorifer|ütü|kuluçka|benmari|hamam)", re.I)
+_YAZ = re.compile(r"(?<!\w)(?:yaz(?:ın|da)?(?!\w)|yaz ortası|haziran|temmuz|ağustos|gölgede|güneşte|plaj|kavur|kavrul"
+                  r"|bunaltıcı)", re.I)
+_BASKA_BUYUKLUK = re.compile(r"(?<!\w)(?:(?:sayı|süre|kademe)si\w*|yüksekli[kğ]\w*"
+                             r"|(?:nem|limit|fiyat|ücret|puan|saat)i?|hızı|yaşı|adedi|fiyatı|puanı|yüzde)(?!\w)", re.I)
+_DUSUS = re.compile(rf"(?:l[ae]r)?y?[ae]\s+(?:[^\s,.;:!?]+\s+)?(?:düş|gerile|{_IN})|n?[ıiuü]n\s+alt", re.I)
+_SATIR_ICI = r"(?<![^\s(])"
+_EKSILER = [re.compile(desen, re.I) for desen in (
+    # "-5'ten -10'a", "-10'lara varan soğuk", "Faiz -0,5'te"
+    rf"{_SATIR_ICI}{_EKSI_SAYI}[dt][ae]n[ \t]+{_EKSI_SAYI}(?=y?[ae](?!\w))",
+    rf"{_SATIR_ICI}{_EKSI_SAYI}(?=(?:l[ae]r)?[ae][ \t]+(?:kadar[ \t]+)?var(?:an|acak|dı|ıyor)(?!\w))",
+    r"(?<=[^\W\d_][ \t])-(?=0,\d+['’])",
+    # "Otopark -2'de"
+    r"(?<!\w)otopark(?:ın|ta)?[ \t]+\(?-[1-4]['’](?=(?:[dt][ae]|y?[ae])(?:n|ki\w*)?(?!\w|[ \t]+(?:kadar|sonra)))",
+    # "-1'inci kat", "-1'inci, -2. ve -3. katlar", "AVM'nin -2'nci katı"; "Kadıköy -3'üncü kat" ve madde imleri değil
+    r"(?:\A(?![^\n]*\n-)|(?<=n[ıiuü]n )|(?<=['’][ıiuü]n )|(?<=otopark )|(?<=otoparkın )|(?<=\())"
+    rf"-[1-5](?:{_INCI}|(?=,? (?:ve )?-))"
+    rf"(?:(?:,|[ \t]+(?:ve|veya|ile))[ \t]+-[1-9](?:\.|{_INCI})){{0,5}}"
+    r"(?=[ \t]+(?:bodrum[ \t]+)?kat(?:lar)?(?:ta\w*|a|ı|ın\w*)?(?![\w-]))",
+)]
 _HARF_RAKAM = re.compile(r"(?<=[A-Za-zÇĞİÖŞÜçğıöşü])(?=\d)|(?<=\d)(?=[A-Za-zÇĞİÖŞÜçğıöşü])")
 #: Harf-rakam bitişiği ayrılmayan yazımlar: birim (m², cm3), sayıya kesmesiz ek yok sayılır, IBAN başı (TR33).
 _BITISIK_KALIR = re.compile(r"^(?:[ckm]?m[23²³]|TR\d{2}|\d+'[a-zçğıöşü]{1,6})$")
@@ -134,6 +186,49 @@ def _addan_sonra(e: re.Match) -> str:
     return e.group(0)
 
 
+def _ayrac_olcusu(e: re.Match, olcu: str, kalan: str) -> bool:
+    """Ölçü sözü var ama değer eksi olamaz: fırın sıcaklığı, yaz havası, 90 ve üstü, araya giren başka büyüklük."""
+    if _BASKA_BUYUKLUK.search(e.group(2)):
+        return True
+    if not olcu.startswith(("sıcaklı", "ısı", "hava", "termometre")):
+        return False
+    once = re.split(r"[.!?\n]", e.string[max(0, e.start() - 120):e.start()])[-1]
+    sonra = re.split(r"[.!?\n]", kalan)[0]
+    if olcu.startswith("sıcaklığ") and not _SOGUK_AD.search(once):
+        return True
+    if float(re.match(r"-(\d+)", e.string[e.end():]).group(1)) >= 90 or _SICAK_YER.search(once.split(",")[-1]):
+        return True
+    return bool(_YAZ.search(once + " " + e.group(2) + " " + sonra)) and not _DUSUS.match(kalan)
+
+
+def _olculu_eksi(e: re.Match) -> str:
+    """Ölçü sözünden sonraki "-5'e": ekin devamı ölçüye uyuyorsa tire eksi olur, uymuyorsa ayraçtır."""
+    olcu, ara, kalan = e.group(1).lower(), e.group(2), e.string[e.end():e.end() + 120]
+    kalan = kalan[re.match(_EKSI_SAYI, kalan).end():]
+    if _ayrac_olcusu(e, olcu, kalan):
+        return e.group(0)
+    eksi = bool(_EKSI_YALIN.match(kalan)) and not ara
+    for sira, (ek, devam) in enumerate(_EKSI_DEVAM):
+        if (m := ek.match(kalan)) is None:
+            continue
+        eksi = bool(devam.match(kalan, m.end()) or not ara and _OBEK_SONU.match(kalan, m.end()))
+        if ara and sira in (1, 2) or ara.lower().endswith("derece "):
+            eksi = False                                          # "Hava güzel -5'te", "20 derece -25'e"
+        if olcu.startswith("büyüme") and re.match(r"\s+aş", kalan[m.end():]):
+            eksi = False                                          # "Büyüme -4,5'i aştı"
+        if olcu == "asansörle":
+            eksi = sira == 0 and not re.search(r"\sçık", kalan)
+        break
+    return e.group(0) + ("\0" if eksi else "")
+
+
+def ekli_eksileri_oku(metin: str) -> str:
+    """"Hava -5'e düştü" -> "Hava eksi 5'e düştü", "-1'inci kat" -> "eksi 1'inci kat"; "-7'de gel" değişmez."""
+    for desen in _EKSILER:
+        metin = desen.sub(lambda e: e.group(0).replace("-", "eksi "), metin)
+    return _OLCULU.sub(_olculu_eksi, metin).replace("\0-", "eksi ")
+
+
 def _tire(e: re.Match) -> str:
     """Harf içeren tireli yazımda ("Sentinel-2", "e-Devlet", "gemma-4-31b") tire boşluk olur. Harfsiz olanlar
     (aralık "3-5", tarih "2026-03-15", telefon) sonraki kurallara kalır."""
@@ -153,7 +248,7 @@ def teknik_uygula(metin: str) -> str:
     m = _KARISIK_KISALTMA.sub(lambda e: e.group(1) if e.group(1).lower() in TEKNIK_TERIMLER
                               else e.group(1).replace("i", "İ").replace("ı", "I").upper(), m)
     m = _HARFE_BITISIK_NOKTALI.sub(lambda e: f" {e.group(1)} nokta {e.group(2)}", m)
-    m = _TIRELI.sub(_tire, m)
+    m = _TIRELI.sub(_tire, ekli_eksileri_oku(m))
     m = _ADDAN_SONRA_NOKTALI.sub(_addan_sonra, m)
     m = re.sub(r"[^\s.,;:!?()\[\]\"]+", _ayir, m)
     m = _BIRIM.sub(lambda e: " " + BIRIM_OKUNUSU[e.group(1)], m)
