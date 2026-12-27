@@ -5,6 +5,10 @@
 - Ekli sayının eksisi okunuyor: `Hava -5'e düştü` → "eksi beşe" (önceden "beşe"), `-1'inci kat` → "eksi birinci kat".
   0.1.18'in bozduğu `-2 nci kat` ve `-1., -2. ve -3. katlar` da düzeldi. Bu kalıpların dışında
   tire eskisi gibi okunmaz: `-7'de gel`.
+- Cümle sonu olduğu belli olan sayı, sonraki cümle kısaltmayla ya da okunuş sözlüğündeki bir kelimeyle başlayınca
+  sıra sayısı okunmaz: `Doluluk yüzde 31. İSKİ açıkladı` → "yüzde otuz bir. iski" (önceden "yüzde otuz birinci iski"),
+  `Kişi sayısı 8. Dr. Ali Bey` → "sekiz. doktor" (önceden "sekizinci doktor"),
+  `KALAN DAKİKANIZ: 140. DÖNEM SONU` → "yüz kırk. dönem".
 
 ## 0.1.18 — sıra sayısının bitişik, ekli ve listeli yazımları: Doruk Dumlu (#9)
 

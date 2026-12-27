@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import AsyncIterable, AsyncIterator, Iterable, Iterator, List
 
-from .sayilar import turkce_kucuk
+from .sayilar import _SIRA_ADI, turkce_kucuk
 
 #: Ardından nokta gelince cümleyi bitirmeyen kısaltmalar (küçük harfle).
 KISALTMALAR = {
@@ -121,3 +121,51 @@ async def cumle_akisi_async(akis: AsyncIterable[str], min_uzunluk: int = MIN_UZU
             yield cumle
     for cumle in ayirici.flush():
         yield cumle
+
+
+# normalize() "yüzde 31. İSKİ" ve "8. Dr. Ali" gibi cümle sonlarında sonraki kelimeyi okurken küçük harfe çevirir (4, 14
+# ve 16. adım); 17. adım da sayıyı sıra sayısı sanırdı. Cümle sonu olduğu belli olan sayı o adıma dek bir imle
+# (Unicode'un metinde kullanılmayan karakteri) tutulur. Belli olmayan sıra sayısı kalır: "47. ABD Başkanı".
+CUMLE_SONU_IMI = "\ufdd0"
+_BUYUKTEN_ONCE = re.compile(r"(?<![\w.,])(\d+(?:[.,:]\d+)*)\.(?=\s+([A-ZÇĞİÖŞÜÂÎÛ][^\n]{0,80}))")
+_ADRES_PARA = re.compile(r"(?:cad|cd|sok|sk|blv|apt)\.|(?:cadde|sokak|sokağ|yıl|tl|usd|eur|gbp)(?!\w)")
+_ETKINLIK_ADI = re.compile(
+    r"(?:[^\W_][\w'’-]*\.?\s+){1,8}?(?:(?:zirve|kupa|şampiyona|turnuva|toplantı|koşu|gece|buluşma)s|fuar|festival"
+    r"|kongre|kurultay|çalıştay|konferans|ödül|şenli|oyun|gün|sempozyum|forum|yarış|olimpiyat|anma|maraton|seminer"
+    r"|sergi|kamp|okul)")
+_CUMLE_BASI = re.compile(r"(?:dr|prof|doç|av|sn|op|uzm)\.|[ıi]s[bs]n(?!\w)")
+_MIKTARDAN_SONRA = re.compile(
+    r"(?:%|(?<!\w)(?:yüzde|binde|no|((?:sayı|not|puan|bakiye|saat|numara|tutar|ücret|kod|şifre|s[ıi]fre|parola|oran|yaş"
+    r"|süre|büyüklüğ|hakk|fiyat|borc|aded|miktar|sıcaklığ|skor|ortalama|dakika|nüfus)"
+    r"(?:s?[ıiuü]|([ıiuü]?[nm][ıiuü]z)))))(:?)[ \t]*$")
+_DUZ_YAZI = re.compile(r"[,'’]|(?<!\w)(?:ve|ile)(?!\w)", re.I)
+# Unvandan önce: "Kişi sayısı 8. Dr. Ali" cümle sonu; "Türkiye'nin 9. Prof. Dr." ve metin başındaki "2. Dr." değil
+_YENI_SOZ = re.compile(r"[^\s.!?:;](?<![ıiuü]n)\s+$")
+
+
+def cumle_sonunu_imle(metin: str) -> str:
+    """Büyük harften önceki "N."yi, cümle sonu ya da liste numarası olduğu belliyse, noktadan sonra imler."""
+    metin, liste, onceki = metin.replace(CUMLE_SONU_IMI, ""), set(), None
+    for e in _BUYUKTEN_ONCE.finditer(metin):             # liste: "1. SMS 2. KDV"; değil: "1. TBMM'nin açılışı 2. TBMM"
+        ad = re.match(r"\w+", turkce_kucuk(e.group(2))).group(0)
+        ara = metin[onceki[0].end():e.start()] if onceki else ""
+        once = metin[max(0, e.start() - 9):e.start()].rstrip(" \t")[-1:]
+        if (onceki and e.group(1) == str(int(onceki[0].group(1)) + 1)
+                and ad != onceki[1] and len(ara.split()) < 5 and (onceki[2] or not _DUZ_YAZI.search(ara))):
+            liste.update((onceki[0].start(), e.start()))
+            onceki = (e, ad, onceki[2])
+        else:
+            onceki = (e, ad, once == ":") if e.group(1) == "1" and once in ("", "\n", ":") else None
+        onceki = None if _SIRA_ADI.match(ad) else onceki
+
+    def imle(e: re.Match) -> str:
+        sonra, once = turkce_kucuk(e.group(2)), turkce_kucuk(metin[max(0, e.start() - 30):e.start()])
+        miktar = _MIKTARDAN_SONRA.search(once)
+        son = not _ADRES_PARA.match(sonra) and (
+            e.start() in liste or not re.fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", e.group(1))
+            or miktar and (miktar.group(2) or miktar.group(3) or not _SIRA_ADI.match(sonra))
+            and (not miktar.group(1) or miktar.group(3) or e.group(1) not in ("1", "2", "3", "4"))
+            or _CUMLE_BASI.match(sonra) and _YENI_SOZ.search(once) and not _ETKINLIK_ADI.match(sonra))
+        return e.group(0) + (CUMLE_SONU_IMI if son else "")
+
+    return _BUYUKTEN_ONCE.sub(imle, metin)

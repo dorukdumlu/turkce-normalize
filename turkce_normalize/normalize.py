@@ -39,6 +39,7 @@ import re
 from typing import Optional
 
 from .cografi import cografi_uygula
+from .cumle import CUMLE_SONU_IMI, cumle_sonunu_imle
 from .sayilar import (
     bulunma_eki, ek_ekle, harf_oku, harfleri_oku, numaralari_oku, ondalik_oku, rakamlari_tek_tek, sayi_oku,
     eki_uydur, para_oku, roma_coz, roma_ekli_oku, saat_oku, sayiyi_coz, sira_oku, sira_yazimlarini_ac,
@@ -571,7 +572,7 @@ def normalize(
     m = _FAHRENHAYT.sub(" derece fahrenhayt", m)
 
     # 2b) Sıra sayısının bitişik ve ekli yazımları — "7.sınıf", "3üncü" harf-rakam ayırmadan (4b) önce
-    m = sira_yazimlarini_ac(m)
+    m = cumle_sonunu_imle(sira_yazimlarini_ac(m))
 
     # 3) Coğrafi gösterimler. İki sebeple sayı kurallarından ve telaffuz
     #    sözlüğünden önce:
@@ -644,7 +645,7 @@ def normalize(
         m = kisaltmalari_oku(m)
 
     # 17) Sıra sayısı — "3. madde"
-    m = _SIRA.sub(_sira_oku, m)
+    m = _SIRA.sub(_sira_oku, m).replace(CUMLE_SONU_IMI, "")
 
     # 18) Ondalık sayı — 3,5; İngilizce usulü "3.5" de (ardında tam 3 rakam yoksa binlik değildir)
     m = _ONDALIK.sub(lambda e: ondalik_oku(sayiyi_coz(e.group(1)), e.group(2)), m)
