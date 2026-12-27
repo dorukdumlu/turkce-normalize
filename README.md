@@ -331,6 +331,10 @@ Sıra rastgele değildir; bütün bir birim olan gösterimler sayı kurallarınd
   sayısının yanında sıra sayısıdır:
   `Türkiye 2.si` → Türkiye ikincisi, `3.lük maçı` → üçüncülük maçı, ama `her ay 20.sinde` → her ay yirmisinde.
 - `N.,` yalnız ardından bir `N. kelime` geliyorsa sıra sayısıdır: `1., 2. ve 3. kat`.
+- Kısaltmadan ya da okunurken küçük harfe dönen başka bir kelimeden önceki `N.` sıra sayısıdır (`47. ABD Başkanı`,
+  `7. SINIF`). Cümle sonu olduğu belliyse asıl sayıdır: miktar ya da numara sözünden sonra (`yüzde 31. İSKİ`, `KALAN
+  DAKİKANIZ: 140. DÖNEM SONU`), unvandan önce (`sayısı 8. Dr. Ali`), ondalıkta ve listede (`1. SMS 2. KDV`). Öteki cümle
+  sonları ayırt edilmez (`Yaralanan 8. AFAD duyurdu` → sekizinci).
 - `N.` yazımı ve Roma rakamı için ardından bir kelime gelmesi gerekir; cümle
   sonundaki `XIV.` dokunulmaz.
 - Ekli ya da yalın Roma rakamı: bölüm sözcüğünden sonra asıl sayı (`Bölüm III'te` → Bölüm üçte), özel
@@ -370,7 +374,7 @@ içinde `normalizasyon_sinavi` olarak başka sistemlerin ölçülmesi için de y
 | `turkce_normalize/sayilar.py` | sayı, sıra sayısı, ondalık okuma; harf adları, bulunma eki, Türkçe büyük/küçük harf |
 | `turkce_normalize/cografi.py` | koordinat, ölçek, pafta, EPSG/UTM, alan birimleri |
 | `turkce_normalize/telaffuz.py` | gömülü CBS/yazılım telaffuz sözlüğü, yabancı adlar, `sozluk_birlestir` |
-| `turkce_normalize/cumle.py` | kısaltma farkında cümle ayırıcı (LLM akışı) |
+| `turkce_normalize/cumle.py` | kısaltma farkında cümle ayırıcı (LLM akışı); cümle sonundaki sayının imi |
 | `turkce_normalize/isaretler.py` | `[dur]` duraklama işaretleri |
 | `turkce_normalize/dogrula/` | `dogrula()`: okunuştaki değerleri kaynaktaki rakamlarla karşılaştırma |
 | `turkce_normalize/__main__.py` | komut satırı |

@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Cümle sonu olduğu belli olan sayı, sonraki cümle kısaltmayla ya da okunuş sözlüğündeki bir kelimeyle başlayınca
+  sıra sayısı okunmaz: `Doluluk yüzde 31. İSKİ açıkladı` → "yüzde otuz bir. iski" (önceden "yüzde otuz birinci iski"),
+  `Kişi sayısı 8. Dr. Ali Bey` → "sekiz. doktor" (önceden "sekizinci doktor"),
+  `KALAN DAKİKANIZ: 140. DÖNEM SONU` → "yüz kırk. dönem".
+
 ## 0.1.18 — sıra sayısının bitişik, ekli ve listeli yazımları: Doruk Dumlu (#9)
 
 - Sıra sayısının öteki yazımları: `7.sınıf` → "yedinci sınıf" (önceden "yedisınıf"), `3.sü` → "üçüncüsü" (önceden

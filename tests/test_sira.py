@@ -280,6 +280,43 @@ class SiraSayisiYazimlari(unittest.TestCase):
             with self.subTest(metin=metin):
                 self.assertEqual(normalize(metin), okunus)
 
+    def test_cumle_sonundan_sonra_kisaltma(self):
+        """Sonraki kelime okunurken küçük harfe dönse de cümle sonu olduğu belli olan sayı asıl sayı kalır."""
+        for metin, okunus in [
+            ("Doluluk yüzde 31. İSKİ açıkladı.", "Doluluk yüzde otuz bir. iski açıkladı."),
+            ("Kişi sayısı 8. Dr. Ali Bey sizi arayacak.", "Kişi sayısı sekiz. doktor Ali Bey sizi arayacak."),
+            ("Odada 3 kişi, masada 5. Dr. Ali geldi.", "Odada üç kişi, masada beş. doktor Ali geldi."),
+            ("Büyüklük 4,7. AFAD duyurdu.", "Büyüklük dört virgül yedi. afad duyurdu."),
+            ("KALAN DAKİKANIZ: 140. DÖNEM SONU", "kalan DAKİKANIZ: yüz kırk. dönem sonu"),
+            ("TAKİP NO: 770215. BÖLGE MERKEZİ", "takip neo: yedi yüz yetmiş bin iki yüz on beş. bölge MERKEZİ"),
+            ("1. SMS 2. KDV", "bir. esemes iki. katma değer vergisi"),
+            ("Baskı 2009. ISBN", "Baskı iki bin dokuz. ısebene"),
+        ]:
+            with self.subTest(metin=metin):
+                self.assertEqual(normalize(metin), okunus)
+
+    def test_kisaltmadan_once_sira(self):
+        for metin, okunus in [
+            ("Vaka sayısı 3. COVID dalgasında arttı.", "Vaka sayısı üçüncü kovid dalgasında arttı."),
+            ("SINAV NOTLARI 9. SINIF", "sınav NOTLARI dokuzuncu sınıf"),
+            ("Türkiye'de yaşanan 2. COVID dalgası", "Türkiyede yaşanan ikinci kovid dalgası"),
+            ("1. TBMM'nin açılışı, 2. TBMM binası", "birinci tebememenin açılışı, ikinci tebememe binası"),
+            ("100.000. TOGG banttan indi.", "yüz bininci togg banttan indi."),
+            ("Türkiye'nin 9. Prof. Dr. unvanlı bakanı", "Türkiyenin dokuzuncu profesör doktor unvanlı bakanı"),
+            ("Trump 47. ABD Başkanı seçildi.", "Trump kırk yedinci abede Başkanı seçildi."),
+            ("Hastaya 2. MR istendi.", "Hastaya ikinci emar istendi."),
+            ("Adresiniz 3. Cad. numara 5.", "Adresiniz üçüncü caddesi numara beş."),
+            ("ATATÜRK MAHALLESİ 1920. SOKAK", "ATATÜRK MAHALLESİ bin dokuz yüz yirminci sokak"),
+            ("42. TÜYAP Kitap Fuarı", "kırk ikinci tüyap Kitap Fuarı"),
+            ("9. Dr. Fazıl Küçük Oyunları", "dokuzuncu doktor Fazıl Küçük Oyunları"),
+            ("7. SINIF ÖĞRENCİLERİ", "yedinci sınıf ÖĞRENCİLERİ"),
+            ("1. DÖNEM 2. SINAV", "birinci dönem ikinci sınav"),
+            ("1. TARAF KİRACI, 2. TARAF KİRALAYAN", "birinci taraf KİRACI, ikinci taraf KİRALAYAN"),
+            ("Tutar 1.250. TL", "Tutar bin iki yüz elli lira"),
+        ]:
+            with self.subTest(metin=metin):
+                self.assertEqual(normalize(metin), okunus)
+
 
 if __name__ == "__main__":
     unittest.main()
