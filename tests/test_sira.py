@@ -123,14 +123,69 @@ class SiraSayisiYazimlari(unittest.TestCase):
                 self.assertEqual(normalize(metin), okunus)
 
     def test_yalniz_ayrilir(self):
-        """Büyük harfli kelime sıra sayısı sayılmaz (bilinen sınır), ama sayıya da yapışmaz."""
+        """Büyük harfli kelime sayıya yapışmaz; sıra sayısı olup olmadığına ayrıldıktan sonra bakılır."""
         for metin, okunus in [
-            ("100.Yıl Mahallesi", "yüz. Yıl Mahallesi"),
+            ("100.Yıl Mahallesi", "yüzüncü Yıl Mahallesi"),
             ("1.İdare", "bir. İdare"),
             ("3.TAKSİT ÖDEMENİZ GECİKTİ.", "üç. TAKSİT ÖDEMENİZ GECİKTİ."),
             ("Kod 458712.Nisan sonuna kadar geçerli.", "Kod dört beş sekiz yedi bir iki. Nisan sonuna kadar geçerli."),
             ("Tutar 500.Şubat ayında ödenecek.", "Tutar beş yüz. Şubat ayında ödenecek."),
             ("2.Sınıfta kaldı", "iki. Sınıfta kaldı"),
+        ]:
+            with self.subTest(metin=metin):
+                self.assertEqual(normalize(metin), okunus)
+
+    def test_buyuk_harften_once(self):
+        for metin, okunus in [
+            ("Takım bu sezon 3. Lig'de oynuyor.", "Takım bu sezon üçüncü Ligde oynuyor."),
+            ("Dosyanız 14. Asliye Hukuk Mahkemesinde.", "Dosyanız on dördüncü Asliye Hukuk Mahkemesinde."),
+            ("Müzede 2. Dünya Savaşı sergisi var.", "Müzede ikinci Dünya Savaşı sergisi var."),
+            ("61. Antalya Altın Portakal Film Festivali", "altmış birinci Antalya Altın Portakal Film Festivali"),
+            ("Adresiniz 1456. Sokak, numara 8.", "Adresiniz bin dört yüz elli altıncı Sokak, numara sekiz."),
+            ("Kargonuz 100. Yıl Mahallesi'nde.", "Kargonuz yüzüncü Yıl Mahallesinde."),
+            ("9. Cumhurbaşkanı Süleyman Demirel", "dokuzuncu Cumhurbaşkanı Süleyman Demirel"),
+            ("3. Selim döneminde", "üçüncü Selim döneminde"),
+            ("Papa 16. Benedikt geldi.", "Papa on altıncı Benedikt geldi."),
+            ("Törene 11. Cumhurbaşkanı Abdullah Gül", "Törene on birinci Cumhurbaşkanı Abdullah Gül"),
+            ("Kanunun 5. Maddesi", "Kanunun beşinci Maddesi"),
+            ("3. Adım: Kartınızı takın.", "üçüncü Adım: Kartınızı takın."),
+            ("Hastanız 3. Dahiliye Servisi'nde.", "Hastanız üçüncü Dahiliye Servisinde."),
+            ("Kaza 1432. Cadde'de oldu.", "Kaza bin dört yüz otuz ikinci Caddede oldu."),
+            ("Araçlar 2. Boğaz Köprüsü'nden geçecek.", "Araçlar ikinci Boğaz Köprüsünden geçecek."),
+            ("Takım Trendyol 1. Lig'de.", "Takım Trendyol birinci Ligde."),
+        ]:
+            with self.subTest(metin=metin):
+                self.assertEqual(normalize(metin), okunus)
+
+    def test_buyuk_harften_once_cumle_sonu(self):
+        """Sıra sayısından sonra da gelen bir ad yeni cümleyi başlatıyor: sayı asıl sayı kalır."""
+        for metin, okunus in [
+            ("Kodunuz 482. Bunu paylaşmayın.", "Kodunuz dört yüz seksen iki. Bunu paylaşmayın."),
+            ("Kalan taksit sayınız 7. Taksit tutarınız", "Kalan taksit sayınız yedi. Taksit tutarınız"),
+            ("Şu an skor 6-3. Set arasında", "Şu an skor altı üç. Set arasında"),
+            ("Seçtiğiniz vade 24. Ay sonunda", "Seçtiğiniz vade yirmi dört. Ay sonunda"),
+            ("Bugün hava 31. Gün boyu güneş var.", "Bugün hava otuz bir. Gün boyu güneş var."),
+            ("Kulübün puanı 5. Lig bitiyor.", "Kulübün puanı beş. Lig bitiyor."),
+            ("Toplam 3. Mehmet Bey arayacak.", "Toplam üç. Mehmet Bey arayacak."),
+            ("Kat 2. Noter karşıda.", "Kat iki. Noter karşıda."),
+            ("Yaş sınırı 18. Ulusal Tiyatro Festivali", "Yaş sınırı on sekiz. Ulusal Tiyatro Festivali"),
+            ("Muhalefet 37. Cemil Tugay seçildi.", "Muhalefet otuz yedi. Cemil Tugay seçildi."),
+            ("Depremde ölen kadın 5. Bölgesi", "Depremde ölen kadın beş. Bölgesi"),
+            ("Can kaybı 12. Cumhurbaşkanı Erdoğan", "Can kaybı on iki. Cumhurbaşkanı Erdoğan"),
+            ("Madde 17. İş Mahkemesi kararları", "Madde on yedi. İş Mahkemesi kararları"),
+            ("Ben 45, eşim 42. Aile Mahkemesi", "Ben kırk beş, eşim kırk iki. Aile Mahkemesi"),
+            ("1. Bordro 2. İş Mahkemesi kararı 3. Fotoğraf", "bir. Bordro iki. İş Mahkemesi kararı üç. Fotoğraf"),
+            ("Doz: 2. Günde 3 kez alınız.", "Doz: iki. Günde üç kez alınız."),
+            ("1. Şube Bul 2. Kart Limiti", "bir. Şube Bul iki. Kart Limiti"),
+            ("Galatasaray 3, Fenerbahçe 1. Lig bitti.", "Galatasaray üç, Fenerbahçe bir. Lig bitti."),
+            ("Zam yüzde 30. Cumhurbaşkanı açıkladı.", "Zam yüzde otuz. Cumhurbaşkanı açıkladı."),
+            ("1. Charles Leclerc", "bir. Charles Leclerc"),
+            ("Mayıs 2013. Sokaklar doluydu.", "Mayıs iki bin on üç. Sokaklar doluydu."),
+            ("Kahvaltı 10. Caddebostan'da görüşürüz.", "Kahvaltı on. Caddebostanda görüşürüz."),
+            ("Akşam 6. Sanayi Sitesi'nin önündeyiz.", "Akşam altı. Sanayi Sitesinin önündeyiz."),
+            ("Dizi yarın 20. Bölümü kaçırmayın.", "Dizi yarın yirmi. Bölümü kaçırmayın."),
+            ("Belge 3. Noteri arayın.", "Belge üç. Noteri arayın."),
+            ("Samsun 22. Ordu'da yağmur var.", "Samsun yirmi iki. Orduda yağmur var."),
         ]:
             with self.subTest(metin=metin):
                 self.assertEqual(normalize(metin), okunus)

@@ -143,6 +143,8 @@ class SiraSayilari(unittest.TestCase):
             ("3üncüsü", "üçü"),
             ("bu yüzden 3 üncü kez", "bu yüzden üç kez"),
             ("Merhaba.\n\n2. taksitiniz ödendi.\n", "Merhaba. iki taksitiniz ödendi."),
+            ("Takım 3. Lig'de.", "Takım üç Ligde."),
+            ("Ankara 5. Asliye Hukuk Mahkemesinde", "Ankara beş Asliye Hukuk Mahkemesinde"),
         ]:
             with self.subTest(kaynak=kaynak, okunus=okunus):
                 self.assertFalse(dogrula(kaynak, okunus))
@@ -164,6 +166,8 @@ class SiraSayilari(unittest.TestCase):
             ("10 000. ziyaretçimiz", "on bininci ziyaretçimiz"),
             ("1., 2. ve 3. taksit", "bir., ikinci ve üçüncü taksit"),  # normalize() böyle okur
             ("3. Noterlik", "üç noterlik"),  # büyük harften önce belirsiz
+            ("Fakir Baykurt'un 10. Köy adlı kitabı", "Fakir Baykurt'un on köy adlı kitabı"),  # normalize() böyle okur
+            ("Puanınız 5. Lig bitiyor.", "Puanınız beş. Lig bitiyor."),
             ("TMK 166/1. maddesi", "te me ka yüz altmış altı bölü bir maddesi"),
             ("yüklenici ile birlikte 50 inci maddedeki", "yüklenici ile birlikte ellinci maddedeki"),
             ("bu yüzden 3 üncü kez", "bu yüzden üçüncü kez"),  # "yüzden" + "üncü" = "yüzüncü" değildir

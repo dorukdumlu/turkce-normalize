@@ -152,7 +152,8 @@ if not dogrula(metin, okunus):
 ```
 
 Açık bir sıra sayısı sıra ekiyle söylenmelidir: `dogrula("3. taksit ödendi.", "üç taksit ödendi.")` False döner. Büyük
-harften önce ("3. Taksit") asıl sayı da kabul edilir.
+harften önce yalnız `normalize()`ın sıra sayısı okuduğu yerlerde aranır ("Takım 3. Lig'de"); "10. Köy" için asıl sayı
+da kabul edilir.
 
 Bilinen sınırları (yabancı para birimlerinin alt birimleri, gruplanabilen düz rakam dizileri, kesirler ve Roma
 rakamları) `turkce_normalize/dogrula/__init__.py` dosyasının başında yazılı.
@@ -172,6 +173,7 @@ python araclar/dogrula_olcu.py --bench ../tr-tts-norm-bench --sinav ../turkce-tt
 | Tam sayı | `1.250` | bin iki yüz elli |
 | Ondalık | `3,5` / `3,05` | üç virgül beş / üç virgül sıfır beş |
 | Sıra sayısı | `3. madde`, `7.sınıf`, `3 üncü` | üçüncü madde, yedinci sınıf, üçüncü |
+| Büyük harften önce | `2. Dünya Savaşı`, `Kanunun 5. Maddesi` | ikinci Dünya Savaşı, Kanunun beşinci Maddesi |
 | Sıra sayısı dizisi | `1., 2. ve 3. kat` | birinci, ikinci ve üçüncü kat |
 | Ekli sıra sayısı | `3.sü`, `1.liği`, `Türkiye 2.si` | üçüncüsü, birinciliği, Türkiye ikincisi |
 | Para | `1.250,50 ₺`, `2.360 TL` | bin iki yüz elli lira elli kuruş |
@@ -326,10 +328,16 @@ Sıra rastgele değildir; bütün bir birim olan gösterimler sayı kurallarınd
   ayırıcılı sayı ve `/`den sonraki gün-ay (`15/03`) değişmez.
 - Boşluksuz yazımda sıra sayısı yalnız bilinen adlardan önce okunur (`7.sınıf`, `90.dakikada`, `2.el`; liste
   `sayilar.py` içinde `_SIRA_ADI`); numara ve süre bunun dışındadır (`No:12.daire 5`, `30.gün içinde`). Ay adı ve büyük
-  harfli kelime yalnız ayrılır (`29.ekimde`, `100.Yıl` → yüz. Yıl), öteki küçük harfli kelimeler bitişik kalır (`5.kg`).
+  harfli kelime önce ayrılır (`29.ekimde`, `100.Yıl Mahallesi`), öteki küçük harfli kelimeler bitişik kalır (`5.kg`).
 - `2.si`, `20.sinde`, `5.lik` gibi asıl sayıyla da kurulabilen yazımlar yalnız sıralama sözünün ya da başka bir sıra
   sayısının yanında sıra sayısıdır:
   `Türkiye 2.si` → Türkiye ikincisi, `3.lük maçı` → üçüncülük maçı, ama `her ay 20.sinde` → her ay yirmisinde.
+- Büyük harften önce `N.` cümle sonu ve liste numarası da olabildiğinden yalnız açık öbeklerde sıra sayısıdır
+  (`sayilar.py` içinde `_KURUM` ve `_SIRALI_OBEK`): mahkeme, noterlik ve askerî birlik, dünya savaşı, hastane
+  servisi, uluslararası kongre, ya da komşusu göstereni (`Kanunun 5. Maddesi`, `Adresiniz 1456. Sokak`, `3. Adım:
+  Kartınızı takın`). Ötekiler asıl sayı okunur: `3. Kat görevlisi`, `10. Köy`, `4. Levent`, `312. Sokak kapalı`.
+  Liste numarası komşu numaralardan anlaşılır; tek başına verilen `2. Aile Mahkemesi'ne başvurun` maddesi sıra sayısı
+  okunur.
 - `N.,` yalnız ardından bir `N. kelime` geliyorsa sıra sayısıdır: `1., 2. ve 3. kat`.
 - `N.` yazımı ve Roma rakamı için ardından bir kelime gelmesi gerekir; cümle
   sonundaki `XIV.` dokunulmaz.

@@ -342,9 +342,11 @@ def para_oku(metin: str) -> str:
     return _PARA_ONUNDE.sub(_onunde_oku, m)
 
 
-# Numara rakam rakam (07.12.2026, tr-tts-norm-bench): "Başvuru numaranız 20261114" büyük sayı ("yirmi milyon…") okunuyordu.
+# Numara rakam rakam (07.12.2026, tr-tts-norm-bench): "Başvuru numaranız 20261114" büyük sayı ("yirmi
+# milyon…") okunuyordu.
 # "numara" sözcüğünden hemen sonra gelen ve en az 5 rakamlı ya da boşluk/tireyle gruplu dizi; gruplar virgülle ayrılır
-# ("7340 1129 58" → "yedi üç dört sıfır, bir bir iki dokuz, beş sekiz"). Kapı ve daire numarası gibi kısa sayılar değişmez.
+# ("7340 1129 58" → "yedi üç dört sıfır, bir bir iki dokuz, beş sekiz"). Kapı ve daire numarası gibi kısa
+# sayılar değişmez.
 _NUMARA = re.compile(r"\b(numara(?:sı|nız|nızı|mız|mızı|yı|m|n|)\s*:?\s+)(\d+(?:[ \t]?[-–][ \t]?\d+|[ \t]\d+)*)(?![\d.,]\d|\d)",
                      re.IGNORECASE)
 
@@ -501,9 +503,190 @@ def _virgullu_yaz(e: re.Match) -> str:
     return _sirali_yaz(e.group(1))
 
 
+# Büyük harften önce: "3. Lig'de" sıra sayısıdır, "Skor 2. Lig bitti" ve "1. Şube 2. Kart" değildir. Cümle sonu ve
+# liste numarası da böyle yazılır; sıra sayısı yalnız öbek ya da komşusu bunu gösteriyorsa okunur, gerisi asıl sayıdır.
+_BUYUK = "A-ZÇĞİÖŞÜÂÎÛ"
+_KELIME = rf"[{_BUYUK}][^\W\d_]*(?:-[^\W\d_]+)*"
+_BUYUK_ONCE = re.compile(
+    r"(?<![\w.,:/@%₺$€£'’–-])(?<!\d[ \u00a0])(?<![–-][ \u00a0])([1-9]\d{0,3})\.[ \u00a0]+"
+    rf"(?=({_KELIME}(?:[ \u00a0](?:ve[ \u00a0])?{_KELIME}){{0,6}})(['’]?)[ \u00a0]?([^\W\d_]*))")
+_DURUM = r"(?:n?[ıiuü]n?|[yn]?[ae]|n?[dt][ae](?:n|ki\w*)?|yl[ae]|nce)?(?!\w)"       # "Mahkemesinde", "Hâkimliğince"
+# Başında sıra sayısıyla anılan kurum, birlik ve olaylar: (en büyük sıra, öbek)
+_KURUM = re.compile(
+    r"(?:(?:asliye|sulh|ağır ceza|aile|iş|idare|vergi|tüketici|çocuk|kadastro|icra|fikr[iî]|infaz)(?: \w+){0,6}?"
+    r" (?:mahkemesi|h[aâ]kimliği)|icra (?:dairesi|müdürlüğü)|(?:hukuk|ceza|idari dava) dairesi|noter(?:i|liği))"
+    + _DURUM)
+_SIRALI_OBEK = [(ust, re.compile(desen + _DURUM)) for ust, desen in (
+    (999, r"(?:(?:zırhlı|piyade|komando|mekanize|topçu|motorlu|hudut|jandarma|eğitim) ){1,3}(?:tümen|tugay|alay)[ıi]?"
+          r"(?: komutanlığı)?|(?:kolordu|ordu) komutanlığı"),
+    (99, r"ana jet üssü|ana jet üs(?: komutanlığı)?|kalkınma planı|yargı paketi"
+         r"|dönem (?:\w+ )?milletvekil(?:i|leri)"),
+    (6, r"(?:genel )?(?:dahiliye|cerrahi|kadın doğum|ortopedi|göz|iç hastalıkları) (?:servisi|kliniği|polikliniği)"),
+    (3, r"dünya savaşı|amatör (?:küme|lig)|boğaz köprüsü|çevre yolu"
+        r"|derece (?:arkeolojik |doğal |kentsel )?sit(?: alanı)?"
+        r"|basamak yoğun bakım(?: ünitesi)?|dönem veli toplantısı"),
+    (2, r"meşrutiyet|inönü (?:savaşı|muharebesi|zaferi)|viyana kuşatması|balkan savaşı"),
+    (9, r"haçlı seferi|organize sanayi(?: bölgesi)?|(?:küçük )?sanayi sitesi|etap konutları"),
+    (99, r"(?:uluslararası|ulusal|geleneksel|olağan(?:üstü)?)(?: \w+){0,6}? (?:kongresi|kurultayı|festivali|fuarı|genel"
+         r" kurulu?|sempozyumu|şenliği|konferansı|zirvesi|yarışması|çalıştayı|bienali|güreşleri"
+         r"|haftası|günleri|karnavalı|turnuvası|olimpiyatı|forumu|oyunları)"),
+)]
+_ETKINLIK = re.compile(
+    r"(?:\w+ ){1,6}?(?:festivali|kongresi|kurultayı|fuarı|maratonu|sempozyumu|olimpiyatları|oyunları"
+    r"|şampiyonası|ödülleri|şûrası|güreşleri|bisiklet turu)" + _DURUM)
+_ETKINLIK_ONU = re.compile(
+    r"(?:['’][dt][ae]|\bbu (?:yıl|sene|ay|hafta)(?:ki)?|\bdüzenlenen|\byapıla(?:n|cak)|\bmilli takım)\s$")
+_CUMHURBASKANI = re.compile(
+    r"cumhurbaşkanı (?:\w+ ){0,3}?"
+    r"(?:(inönü)|(bayar)|(gürsel)|(sunay)|(korutürk)|(evren)|(özal)|(demirel)|(sezer)|(gül))\b")
+_YIL_ADI = re.compile(
+    r"yıl (?:\w+ ){0,2}(?:mahallesi|caddesi|sokağı|bulvarı|marşı|parkı|üniversitesi|(?:ilk|orta)?okulu|lisesi|yurdu"
+    rf"|stadı|köprüsü|meydanı|hastanesi|kültür merkezi){_DURUM}")
+# Önündeki tamlayanla sıra sayısı olan adlar: "Kanunun 5. Maddesi", "Beethoven'ın 9. Senfonisi"
+_IYELIKLI_AD = re.compile(
+    r"(?:maddesi|bölümü|ligi|dönemi|bölgesi|kısmı|fıkrası|bendi|cildi|baskısı|sezonu|haftası|yılı|yıl dönümü"
+    r"|senfoni(?:si)?|(?:\w+ )?konçertosu"
+    r"|cumhurbaşkanı|başbakanı|başkanı|genel (?:başkanı|sekreteri)|padişahı|kongresi|kurultayı|olağan \w+)" + _DURUM)
+_LIG_ONU = re.compile(
+    r"(?:\bsezon\w*|\b(?:tff|trendyol|kadınlar|erkekler|(?:fut|voley|basket|hent)bol)|\byeniden|\btekrar|\bkez)\s$")
+_TAKIM_ONU = re.compile(r"\btakım\w*\s$")
+_KURUM_ONU = re.compile(r"\b(?:karayolları|dsi|orman|vakıflar|meteoroloji|ptt)\s(?:genel\s)?$")
+_YARGI_ONU = re.compile(r"\b(?:danıştay|yargıtay|sayıştay)\s$")
+# "ABD'nin", "Kanunun"; emir kipi ("tıklayın") değil
+_TAMLAYAN = re.compile(
+    r"(?<!\w)(?!(?:kadın|altın|yarın|bütün|basın|yakın|gelin|metin|yasin|mersin|aydın|artvin|bugün)\s)"
+    r"[^\W\d_]*(?:['’][ns]?|[^\W\d_]{2}n|[^\W\d_]{2}[^\W\d_y])[ıiuü]n\s$")
+_ADRES_ONU = re.compile(r"(?:mah(?:\.|allesi\w*)?|adres\w*|sokak adı)\s*[:,]?\s*$")
+_HUKUMDAR = re.compile(
+    r"(?:selim|mura[dt]|mehme[td]|ahme[td]|mustafa|osman|mahmu[dt]|süleyman|george|james|richard|edward|charles|henry"
+    r"|louis|elizabeth|petro|nikola[yi]?|benedi[ck]t(?:us)?|jean paul|leo)$")
+# Bugün kişi ya da yer adı olarak az kullanılanlar: "2. Bayezid yaptırdı" ("5. Beyazıt'ta inin" değil)
+_ESKI_HUKUMDAR = re.compile(
+    r"(?:bayez[iı][dt]"
+    r"|abdülhami[dt]|abdülmeci[dt]|(?:alaeddin )?keykubad|(?:gıyaseddin )?keyhüsrev|kılıç ?arslan"
+    r"|wilhelm|friedrich|napolyon|aleksandr?|katerina|ramses|theodosius|justinianus)"
+    r"(?: (?:külliyesi|camii?|köprüsü|sarayı|türbesi)\w*)?$")
+_UNVAN_SONU = re.compile(r"\b(?:sultan|padişah|kral|kraliçe|papa|çar|imparator|şah|hükümdar)[ıi]?\s$")
+_DEVRI = re.compile(r"(?:dönemi(?!z|m)|devri|tahta$|tahttan?$|saltanat)")
+_UYARINCA = re.compile(r"(?:uyarınca|gereği|kapsamında|hükmü)")
+_BASLIK = re.compile(
+    r"(?:bölüm|madde|ünite|adım|soru|oturum|ders|perde|cilt|kısım|hafta|gün|dönem|aşama|gündem maddesi)$")
+# Önündeki söz sayıyı kendine çekiyorsa cümle orada biter: "Karar 5. Asliye", "Yüzde 3. Dünya"
+_MIKTAR_ONCE = re.compile(
+    r"(?:(?<!\w)(?:no|numara|sayı|kod|şifre|puan|skor|sonu[cç]|tutar|bor[cç]|bakiye|süre|saat|yaş|kat|kapı|oda|daire"
+    r"|gişe|vezne|banko|salon|sıra|toplam|kalan|kişi|rakam|oran|dahili\w*|yaralı|ölü|miktar"
+    r"|madde|soru|adım|örnek|tablo|şekil|ek|vaka|masa|koridor|blok|pencere|hol|cilt|bölüm|ünite|sayfa|slayt|konu)"
+    r"(?:s?[ıiuü](?:[nm][ıiuü]z)?|[nm][ıiuü]z)?"
+    r"|(?<!\w)(?:s\.|yüzde)|\bolarak|\bkalan \w+|\bson \w+|\bsadece|\byalnız(?:ca)?"
+    r"|(?<!\w)(?:yarın|bugün|akşam|sabah|gece|öğle(?:n|den sonra)?|hava|kilosu))\s*:?\s*$")
+# Aynı cümlede değeri henüz söylenmemiş bir ölçü: "Yaş sınırı 18. Ulusal Festival", "Duruşma saati yarın 10. Aile"
+_BEKLEYEN_OLCU = re.compile(
+    r"\b(?:sayı(?!l)|saat|puan|skor|oran|toplam|tutar|sınır|limit|kontenjan|mevcu|kapasite|fiyat|ücret|bilet|not[ıuim]"
+    r"|fark|vade|gecikme|taksit|cevap|cevab|yanıt|kayb|kayıp|yaralı"
+    r"|tutukla|gözaltı|yatak|büyüklü|derece|hız|stant|peron"
+    r"|hane|fatura|temettü|hattı|dahili|sayfa|gol|galibiyet|madalya|adet"
+    r"|miktar|kira|aidat|metrekare|brüt|mesafe|sıcaklı|enflasyon|dolar|euro|oyu)[^\W\d_]*[^\d]*$"
+    r"|\b(?:ayın|başına|ise|tam|az|fazla|yaklaşık|henüz|bin|artı"
+    r"|(?:eş|oğl|kız|anne|baba)[ıiuü]?m)\s$|\d(?:,| ve) (?:\w+ ){0,2}$")
+_YENI_CUMLE = re.compile(r".*[.!?;\n•*]", re.S)
+_NUMARALI = re.compile(
+    r"(?<![\w.,:/-])(\d{1,3})\.[ \u00a0]+(?!(?:ve|veya|ya|ile)\b)([^\W\d_]*)(?:[ \u00a0]([A-ZÇĞİÖŞÜ][^\W\d_]*))?")
+_SATIR_BASI = re.compile(r"(?m)^[ \t*•-]*(\d{1,2})[.)-][ \u00a0*]")
+_KUCUK_SAYI = re.compile(r"(?<![\w.,/–-])\d{1,3}(?![\w.–-])")
+
+
+def buyuk_harften_once_sira(metin: str) -> list:
+    """Büyük harfli bir addan önceki açık sıra sayılarının eşleşmeleri: "3. Lig'de", "5. Asliye Hukuk Mahkemesi",
+    "2. Dünya Savaşı". normalize() bunları sıra sayısı okur, dogrula() okunuşta sıra eki arar."""
+    hepsi, adlar = list(_BUYUK_ONCE.finditer(metin)), {}
+    if not hepsi:
+        return []
+    for m in _NUMARALI.finditer(metin):
+        adlar.setdefault(int(m.group(1)), set()).add(_kisa_ad(m))
+    satirlar = {m.start(1): int(m.group(1)) for m in _SATIR_BASI.finditer(metin)}
+    numaralar = set(satirlar.values())
+    return [e for e in hepsi if not _liste_mi(e, adlar, numaralar if e.start() in satirlar else ())
+            and _buyukte_sira_mi(e)]
+
+
+def _kisa_ad(m: re.Match) -> tuple:
+    """Numaradan sonraki ilk iki kelimenin başı: "5. Asliye Hukuk" ile "6. Asliye Hukuk" aynıdır."""
+    return turkce_kucuk(m.group(2))[:5], turkce_kucuk(m.group(3) or "")[:5]
+
+
+def _liste_mi(e: re.Match, adlar: dict, satirlar) -> bool:
+    """Bir eksiği ya da bir fazlası başka bir kelimeyle ya da kendi satırının başında duruyorsa, ya da 1'den kendisine
+    kadar bütün sayılar metinde varsa liste numarasıdır: "1. Şube 2. Kart". "1. Adım: … 2. Adım: …" değildir."""
+    n = int(e.group(1))
+    ad = _NUMARALI.match(e.string, e.start())
+    if ad and (adlar.get(n - 1, set()) | adlar.get(n + 1, set())) - {_kisa_ad(ad)}:
+        return True
+    if _BASLIK.match(turkce_kucuk(e.group(2))):
+        return False
+    return n - 1 in satirlar or n + 1 in satirlar or 2 < n < 30 and all(k in adlar for k in range(1, n))
+
+
+def _buyukte_sira_mi(e: re.Match) -> bool:
+    ham = _YENI_CUMLE.sub("", e.string[max(0, e.start() - 90):e.start()])
+    once, obek, deger = turkce_kucuk(ham), turkce_kucuk(e.group(2)).replace("\u00a0", " "), int(e.group(1))
+    devam, son = turkce_kucuk(e.group(4)), e.end() + len(obek)
+    bas = e.start()
+    while bas and e.string[bas - 1] in " \t":
+        bas -= 1
+    basta = not bas or e.string[bas - 1] == "\n"
+    if bas and e.string[bas - 1] == "?":
+        return False                                 # "Kaç gün sürem var? 7. İcra Dairesi'ne başvurun"
+    if _BEKLEYEN_OLCU.search(once) or _MIKTAR_ONCE.search(turkce_kucuk(e.string[max(0, e.start() - 30):e.start()])):
+        return False
+    if re.match(r"(?:sokak|sokağ|cadde)(?!\w)", obek):
+        ekli = e.group(3) and " " not in obek and not 1800 <= deger < 2100 and deger not in (110, 112, 153, 155)
+        return bool(_ADRES_ONU.search(once) or ekli and "yıl" not in once)
+    if deger < 100 and _KURUM.match(obek):
+        return obek != "noteri" or not devam.startswith(("ara", "sor", "ziyaret"))      # "Belge 3. Noteri arayın"
+    if (_KURUM_ONU.search(once) and obek.startswith("bölge müdürlüğü")
+            or _YARGI_ONU.search(once) and re.match(r"daire|\w+ dairesi", obek)):
+        return deger < 40
+    if _BASLIK.match(obek) and re.match(r":\s+[^\W\d]", e.string[son:son + 9]):
+        return basta
+    if _KUCUK_SAYI.search(ham) or e.group(2).split()[0].isupper():
+        return False                                 # "Fenerbahçe 3, Beşiktaş 1. Lig'de", "FAİZ 3. DÖNEM"
+    if deger < 200 and _TAMLAYAN.search(once) and _IYELIKLI_AD.match(obek):
+        return True
+    if any(deger <= ust and desen.match(obek) for ust, desen in _SIRALI_OBEK):
+        return True
+    if obek.startswith(("kırkpınar", "tarihi kırkpınar")):
+        return 600 < deger < 999
+    if deger > 200:
+        return False
+    if _YIL_ADI.match(obek):
+        return deger % 5 == 0
+    if _ETKINLIK.match(obek):
+        return deger > 9 and basta or bool(_TAMLAYAN.search(once) or _ETKINLIK_ONU.search(once))
+    baskan = _CUMHURBASKANI.match(obek)
+    if baskan:
+        return baskan.lastindex == deger - 1         # "11. Cumhurbaşkanı Abdullah Gül"
+    if deger < 21 and (_ESKI_HUKUMDAR.match(obek) and (devam or e.group(3))
+                       or _HUKUMDAR.match(obek) and (_UNVAN_SONU.search(once) or _DEVRI.match(devam))):
+        return True
+    if obek == "madde" and _UYARINCA.match(devam):
+        return True
+    return (obek.startswith("lig") and deger < 4
+            and bool(_LIG_ONU.search(once) or e.group(3) and _TAKIM_ONU.search(once)))
+
+
+def _buyukte_yaz(metin: str) -> str:
+    parcalar, son = [], 0
+    for e in buyuk_harften_once_sira(metin):
+        parcalar += [metin[son:e.start()], _sirali_yaz(e.group(1)), " "]
+        son = e.end()
+    return "".join(parcalar) + metin[son:]
+
+
 def sira_yazimlarini_ac(metin: str) -> str:
     """Sıra sayısını sonraki kuralların okuduğu biçimde yazar: "7.sınıf" -> "7. sınıf", "3 üncü" -> "3'üncü",
-    "3.sü" -> "3'üncüsü", "1., 2. ve 3." -> "1'inci, 2. ve 3.", "5.-8. sıra" -> "5'inci ile 8'inci sıra"."""
+    "3.sü" -> "3'üncüsü", "1., 2. ve 3." -> "1'inci, 2. ve 3.", "5.-8. sıra" -> "5'inci ile 8'inci sıra",
+    "3. Lig" -> "3'üncü Lig"."""
     m = _SIRA_EKLI.sub(_ekli_yaz, metin)
     m = _BITISIK.sub(_bitisik_ayir, _IYELIK.sub(_iyelik_yaz, m))
-    return _VIRGULLU.sub(_virgullu_yaz, _NOKTALI_ARALIK.sub(_noktali_aralik_yaz, m))
+    m = _VIRGULLU.sub(_virgullu_yaz, _NOKTALI_ARALIK.sub(_noktali_aralik_yaz, m))
+    return _buyukte_yaz(m)
